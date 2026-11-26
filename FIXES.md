@@ -1,5 +1,7 @@
 # PromptToInvoice — Critical Bug Fixes
 
+Release: **0.0.2** (documentation and verification update)
+
 Date: 2026-11-26
 
 Five critical bugs were identified and fixed across the backend and frontend.
@@ -146,11 +148,11 @@ cd frontend && npm run dev        # webpack (default, stable on Windows + Node 2
 
 Both servers were started (backend :4000, frontend :5173) and the app was driven in a real
 browser (Playwright/Chrome). Logged in with the provided account
-(minhazojy@gmail.com) and exercised every major flow.
+(the supplied test account) and exercised every major flow.
 
 | Flow | Result |
 |------|--------|
-| Login (`/login`) | ✅ Redirects to `/app/dashboard`; user "MD Mehrab Hossain" shown |
+| Login (`/login`) | ✅ Redirects to `/app/dashboard`; authenticated test account shown |
 | Dashboard | ✅ Stats + recent invoices render; count updates after create |
 | Create Invoice (manual) | ✅ Saved to MongoDB; appears in list; navigates to list |
 | Decimal qty/price (bug #4) | ✅ 2 × `19.99` → line `$39.98`, tax 18% `$7.20`, total `$47.18` |
@@ -183,9 +185,8 @@ token (bug #5).
   allows `localhost`, `127.0.0.1`, and private-network IPs (192.168/10/172.16-31) on any port.
   Auth is Bearer-token (no cookies), so this is safe.
 
-### Data created during testing (safe to delete via the UI)
-- Invoice `INV-20261126-2325` (Test Client LLC, $47.18, draft).
-- Business profile "Mehrab Studio" with a logo/stamp/signature (1×1 test PNGs).
+### Temporary test data
+Development verification created temporary invoice and business-profile records with placeholder image uploads. Review the test account and remove any temporary records before production handoff.
 
 ---
 
