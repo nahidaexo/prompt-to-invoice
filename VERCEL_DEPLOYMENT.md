@@ -1,183 +1,166 @@
-# Vercel Single-Project Deployment Guide — PromptToInvoice
+# Vercel Multi-Service Deployment Guide — PromptToInvoice
 
-Complete guide to deploying both frontend (Next.js) and backend (Express) under **ONE** Vercel project.
-
----
-
-## 1. Final Project Structure
-
-```
-PromptToInvoice/                          ← Vercel project root
-├── vercel.json                           ← Root Vercel config (builds + routes)
-├── package.json                          ← Root (dev dependencies only)
-├── .gitignore                            ← Excludes node_modules, .env, .next, uploads
-├── backend/                              ← Express API (serverless on Vercel)
-│   ├── server.js                         ← Entry point (exports Express app)
-│   ├── package.json                      ← Node 22, Express 5, Mongoose, @google/genai
-│   ├── .env.example                      ← Backend env template
-│   ├── config/                           ← db, uploads, plans, publicUrl
-│   ├── controllers/                      ← auth, invoice, businessProfile, etc.
-│   ├── models/                           ← User, Invoice, BusinessProfile, TeamMember
-│   ├── routes/                           ← authRouter, invoiceRouter, aiInvoiceRouter, etc.
-│   ├── middleware/                       ← requireAuth
-│   ├── services/                         ← subscriptionService
-│   └── vercel.json                       ← (legacy, not used in single-project mode)
-├── frontend/                             ← Next.js App Router (frontend)
-│   ├── package.json                      ← Node 22, Next 16, React 19, Tailwind
-│   ├── .env.example                      ← Frontend env template
-│   ├── next.config.js                    ← Next.js config
-│   ├── tailwind.config.js                ← Tailwind config
-│   ├── postcss.config.js                 ← PostCSS config
-│   ├── app/                              ← App Router pages
-│   │   ├── layout.jsx                    ← Root layout
-│   │   ├── page.jsx                      ← Landing page
-│   │   ├── login/page.jsx                ← Login
-│   │   ├── signup/page.jsx               ← Signup
-│   │   ├── not-found.jsx                 ← 404 page
-│   │   └── app/                          ← Authenticated routes
-│   │       ├── layout.jsx                ← App shell layout (auth guard)
-│   │       ├── page.jsx                  ← Dashboard redirect
-│   │       ├── dashboard/page.jsx
-│   │       ├── invoices/page.jsx
-│   │       ├── invoices/new/page.jsx
-│   │       ├── invoices/[id]/page.jsx
-│   │       ├── invoices/[id]/edit/page.jsx
-│   │       ├── invoices/[id]/preview/page.jsx
-│   │       ├── create-invoice/page.jsx
-│   │       ├── business/page.jsx
-│   │       ├── reports/page.jsx
-│   │       ├── team/page.jsx
-│   │       └── billing/page.jsx
-│   ├── components/                       ← Client components
-│   ├── context/                          ← AuthContext, ThemeContext
-│   ├── lib/                              ← apiBase, navState
-│   ├── assets/                           ← dummyStyles, GenerateBtn
-│   └── public/                           ← Static assets (logo, favicon)
-├── report/                               ← Fix report (documentation)
-├── FIXES.md                              ← Documented bug fixes (already applied)
-├── README.md                             ← Project overview
-└── VERCEL_DEPLOYMENT.md                  ← This file
-```
+Deploy both frontend (Next.js) and backend (Express) under **ONE** Vercel project using Vercel's **Multi-Service** architecture.
 
 ---
 
-## 2. Files Modified or Created
+## Architecture Summary
 
-| File | Action | Change |
-|------|--------|--------|
-| `vercel.json` | **Created** | Root Vercel config defining builds for Next.js frontend + Express backend, and route proxying `/api/*` to backend |
-| `frontend/lib/apiBase.js` | **Modified** | Default `API_BASE` changed from `"http://localhost:4000"` to `""` (empty string) so API calls use relative `/api/...` paths on the same domain in production |
+| Component | Setting | Value |
+|-----------|---------|-------|
+| Vercel Project | Single project | `prompt-to-invoice` (one project, one domain) |
+| Repository Root | Root Directory | `./` |
+| Backend Service | Name | `backend` |
+| Backend Service | Framework | Express |
+| Backend Service | Root Directory | `backend/` |
+| Backend Service | Public Route | `/api/*` |
+| Frontend Service | Name | `frontend` |
+| Frontend Service | Framework | Next.js |
+| Frontend Service | Root Directory | `frontend/` |
+| Frontend Service | Public Route | `/` (catch-all, all other paths) |
 
-### `vercel.json` (root)
+---
+
+## 1. Root-Level `vercel.json` (Multi-Service Format)
+
 ```json
 {
-  "version": 2,
-  "builds": [
-    { "src": "frontend/package.json", "use": "@vercel/next" },
-    { "src": "backend/server.js", "use": "@vercel/node" }
-  ],
-  "routes": [
-    { "src": "/api/(.*)", "dest": "/backend/server.js" }
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "backend": {
+      "root": "backend",
+      "framework": "express"
+    },
+    "frontend": {
+      "root": "frontend",
+      "framework": "nextjs"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "backend" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
   ]
 }
 ```
 
-- `@vercel/next` builds the Next.js frontend from `frontend/package.json`
-- `@vercel/node` runs `backend/server.js` as a serverless function
-- All `/api/*` requests are proxied to the Express backend
-- All other requests are handled by Next.js (static + SSR)
+- **`services.backend`**: Express backend built from `backend/` directory
+- **`services.frontend`**: Next.js frontend built from `frontend/` directory
+- **`rewrites[0]`**: All `/api/*` requests → proxied to backend service (most specific, first)
+- **`rewrites[1]`**: All other requests (`/*`) → served by frontend service (catch-all, last)
 
-### `frontend/lib/apiBase.js` (modified)
+This file lives at the repository root (`vercel.json`).
+
+---
+
+## 2. Service Bindings
+
+**No service bindings are needed.**
+
+### Why:
+
+Vercel service bindings inject a target service's **internal URL** into a calling service's environment variables. They are required only when **server-side code** (Next.js Server Components, API routes, serverless functions) makes direct HTTP calls to another service.
+
+In this application:
+
+- **All frontend ↔ backend communication is browser-side `fetch`** from client components (React components with `"use client"`).
+- These fetch calls use **relative paths** (`/api/invoices`, `/api/auth/login`, etc.) which resolve to the same domain.
+- Vercel's rewrite rules route `/api/*` to the backend service automatically at the edge — no binding needed.
+- No Next.js Server Components or server-side API routes make backend calls.
+
+Services inspected and confirmed to have **no server-side backend calls**:
+- `frontend/app/layout.jsx` — Server Component, no API calls
+- `frontend/app/app/layout.jsx` — Client Component, no API calls
+- All page components (`page.jsx`) import client components only
+- All `fetch()` calls reside in client components under `frontend/components/` and `frontend/context/`
+
+If you later add server-side data fetching that calls the backend, add a binding like:
+
+```json
+"services": {
+  "frontend": {
+    "root": "frontend",
+    "framework": "nextjs",
+    "bindings": [
+      { "type": "service", "service": "backend", "format": "url", "env": "BACKEND_URL" }
+    ]
+  }
+}
+```
+
+And update `frontend/lib/apiBase.js` to read `process.env.BACKEND_URL` server-side. Not needed now.
+
+---
+
+## 3. Frontend API URL Configuration
+
+### `frontend/lib/apiBase.js` (updated)
+
 ```js
+// Base URL of the PromptToInvoice backend API.
+//
+// In production on a single Vercel domain, leave NEXT_PUBLIC_API_URL unset so
+// API calls use relative paths (/api/...) on the same domain. For local
+// development, set NEXT_PUBLIC_API_URL=http://localhost:4000 in .env.local.
 const API_BASE = (
   process.env.NEXT_PUBLIC_API_URL || ""
 ).replace(/\/+$/, "");
+
+export default API_BASE;
 ```
 
-- In production (same domain): `NEXT_PUBLIC_API_URL` unset → `API_BASE = ""` → API calls use relative paths like `/api/invoices`
-- For local development: set `NEXT_PUBLIC_API_URL=http://localhost:4000` in `.env.local` (gitignored)
+- **Production (same domain)**: `NEXT_PUBLIC_API_URL` left empty → `API_BASE = ""` → fetch uses relative paths like `/api/invoices`, routed by Vercel rewrite to backend service.
+- **Local development**: Set `NEXT_PUBLIC_API_URL=http://localhost:4000` in `.env.local` (gitignored).
 
 ---
 
-## 3. Vercel Project Settings
+## 4. Environment Variable Configuration
 
-| Setting | Value |
-|---------|-------|
-| **Project Type** | Import Git repository |
-| **Root Directory** | `.` (repository root) |
-| **Framework Preset** | Auto-detected (overridden by `vercel.json`) |
-| **Build Command** | Not needed (handled by `vercel.json` builders) |
-| **Output Directory** | Not needed |
-| **Install Command** | `npm install` (or leave default) |
-| **Development Command** | `npm run dev` (or leave blank) |
+Add these variables in the Vercel project dashboard (**Settings → Environment Variables**), applying to **Production**, **Preview**, and **Development**:
 
----
+### Backend Service Variables
 
-## 4. Environment Variables (Single Vercel Project)
+| Variable | Required | Description | Example |
+|----------|----------|-------------|---------|
+| `JWT_SECRET` | Yes | Secret for signing JWT authentication tokens | Long random string (`openssl rand -base64 32`) |
+| `MONGODB_URI` | Yes | MongoDB Atlas connection string | `mongodb+srv://user:pass@cluster.mongodb.net/db` |
+| `GEMINI_API_KEY` | Yes | Google Gemini API key for AI invoice generation | From [Google AI Studio](https://aistudio.google.com/) |
 
-Add these **4 variables** in the Vercel project dashboard (Settings → Environment Variables). Apply to **Production**, **Preview**, and **Development** as needed.
+### Frontend Service Variables
 
-| Variable | Description | Example Value | Required |
-|----------|-------------|---------------|----------|
-| `JWT_SECRET` | Secret for signing JWT tokens | Long random string (use `openssl rand -base64 32`) | Yes |
-| `MONGODB_URI` | MongoDB Atlas connection string | `mongodb+srv://user:pass@cluster.mongodb.net/db` | Yes |
-| `GEMINI_API_KEY` | Google Gemini API key | From [Google AI Studio](https://aistudio.google.com/) | Yes |
-| `NEXT_PUBLIC_API_URL` | Frontend API base URL | Leave **empty** for same-domain deployment | No* |
+| Variable | Required | Description | Example |
+|----------|----------|-------------|---------|
+| `NEXT_PUBLIC_API_URL` | No* | Frontend API base URL | Leave **empty** for same-domain deployment |
 
-\* **Leave `NEXT_PUBLIC_API_URL` empty** for single-domain deployment. When unset, `API_BASE` defaults to `""` and all API calls use relative paths (e.g., `/api/invoices`) on the same domain.
+\* **Leave `NEXT_PUBLIC_API_URL` empty** for single-domain multi-service deployment. When unset, `API_BASE` defaults to `""` and all API calls use relative paths.
 
-### Do NOT set these (not required for single-project mode):
-- `PUBLIC_API_URL` — Optional. Backend uses request host as fallback. Only set if you need absolute upload URLs on a different domain.
-- `CORS_ORIGINS` — Optional. Same-origin requests don't need CORS. `*.vercel.app` and localhost are always allowed.
-- `UPLOAD_DIR` — Optional. Defaults to `/tmp/uploads` on Vercel (ephemeral).
+### Do NOT set these (not needed for multi-service same-domain):
+
+| Variable | Reason |
+|----------|--------|
+| `PUBLIC_API_URL` | Optional backend override; request host is used as fallback |
+| `CORS_ORIGINS` | Same-origin requests don't need CORS; localhost and `*.vercel.app` always allowed |
+| `UPLOAD_DIR` | Defaults to `/tmp/uploads` on Vercel (ephemeral) |
 
 ---
 
-## 5. How It Works
-
-### Request Flow
-
-```
-Browser Request          Vercel Routing              Handler
-─────────                ─────────                   ───────
-GET /                    No route match              Next.js (frontend)
-GET /login               No route match              Next.js (frontend)
-GET /app/dashboard       No route match              Next.js (frontend)
-POST /api/auth/register  Route match: /api/(.*)      Express backend (server.js)
-GET /api/invoices        Route match: /api/(.*)      Express backend (server.js)
-POST /api/ai/generate    Route match: /api/(.*)      Express backend (server.js)
-GET /uploads/logo.png    No route match              Next.js (static) → 404*
-```
-
-\* Uploads are served by the Express backend at `/uploads/` but the route `/api/(.*)` only matches `/api/*`. Upload URLs generated by the backend are absolute (e.g., `https://your-domain.vercel.app/uploads/...`) so they work directly.
-
-### Backend Serverless Compatibility
+## 5. Backend Serverless Compatibility
 
 `backend/server.js` is already serverless-ready:
 - Exports Express app as default (`export default app`)
 - Only calls `app.listen()` when `process.env.VERCEL` is **not** set
-- Mongoose connection is cached per instance (`db.js`)
-- DB connection is established lazily per `/api` request with 503 fallback
-
-### CORS for Same-Domain
-
-Frontend and backend share the same domain, so API calls are same-origin. The backend CORS middleware allows:
-- Same-origin requests (no Origin header)
-- `localhost` and private IPs (development)
-- `*.vercel.app` domains
-- Any origin listed in `CORS_ORIGINS` env var
-
-No CORS issues for same-domain deployment.
+- Mongoose connection cached per instance (`backend/config/db.js`)
+- DB connection established lazily per `/api` request with 503 fallback
+- CORS middleware allows same-origin, localhost, private IPs, and `*.vercel.app`
 
 ---
 
-## 6. Production Build Verification
+## 6. Build Verification Results
 
-### Frontend Build (`next build --webpack`)
+### Frontend Build (`npm run build --webpack` from `frontend/`)
 
 ```
-✓ Compiled successfully
-✓ Running TypeScript
+✓ Compiled successfully in 10.1s
+✓ Running TypeScript ... Finished in 5ms
 ✓ Generating static pages (14/14 routes)
 ✓ Finalizing page optimization
 ✓ Collecting build traces
@@ -201,79 +184,77 @@ Routes:
 ○ /signup                    (Static)
 ```
 
+**Result: 0 errors, 0 warnings.**
+
 ### Backend Serverless Load
 
-`backend/server.js` loads successfully as a `@vercel/node` serverless function:
-- Exports Express app (`typeof m.default === "function"`)
-- Does not call `app.listen()` on Vercel
-- Ready to handle `/api/*` requests
-
----
-
-## 7. Exact Steps to Deploy
-
-### Step 1: Push to GitHub
-```bash
-git add .
-git commit -m "Prepare for single-project Vercel deployment"
-git push origin main
+```
+Backend serverless load: OK
+Export type: function
 ```
 
-### Step 2: Create Vercel Project
-1. Log in to [Vercel](https://vercel.com)
-2. Click **Add New Project** → **Import Git Repository**
-3. Select your `PromptToInvoice` repository
-4. **Root Directory**: `.` (leave as root / repository root)
-5. **Framework Preset**: Leave default (Vercel will use `vercel.json`)
-6. Click **Deploy**
-
-### Step 3: Configure Environment Variables
-1. Go to your project → **Settings** → **Environment Variables**
-2. Add the 4 variables (see section 4 above)
-3. Make sure they apply to **Production**, **Preview**, and **Development**
-4. Click **Save** and redeploy if prompted
-
-### Step 4: MongoDB Atlas Network Access
-1. Go to MongoDB Atlas → **Network Access**
-2. Click **Add IP Address** → **Allow Access from Anywhere** (`0.0.0.0/0`)
-   - Or use Vercel Secure Compute for a static IP
-3. Save
-
-### Step 5: Verify Deployment
-1. Visit `https://your-project.vercel.app/` — landing page loads
-2. Visit `https://your-project.vercel.app/api/` — should return "API WORKING"
-3. Register/login → redirects to `/app/dashboard`
-4. Test all flows: create invoice, AI generation, business profile, preview, PDF
+**Result: Backend loads successfully as a `@vercel/node` serverless function.**
 
 ---
 
-## 8. Remaining Manual Steps
+## 7. Files Modified or Created
 
-| Step | Action | Reason |
+| File | Action | Change |
 |------|--------|--------|
-| 1 | Set `JWT_SECRET`, `MONGODB_URI`, `GEMINI_API_KEY` in Vercel dashboard | Required for backend operation |
-| 2 | Leave `NEXT_PUBLIC_API_URL` empty (or unset) | Enables same-domain relative API paths |
-| 3 | Allow Vercel IPs in MongoDB Atlas (`0.0.0.0/0`) | Backend needs DB access |
-| 4 | Upload a valid Gemini API key | Required for AI invoice generation |
-| 5 | Consider upgrading from Vercel Hobby to Pro | AI generation may exceed 10s function timeout on Hobby |
+| `vercel.json` | **Replaced** | Old `builds`/`routes` format → new multi-service `services`/`rewrites` format |
+| `frontend/lib/apiBase.js` | **Modified** | Default `API_BASE` changed from `"http://localhost:4000"` to `""` for same-domain relative paths |
 
-### Known Limitations
+No other source code changes were needed — all existing functionality is preserved.
+
+---
+
+## 8. Deployment Checklist (Do Not Deploy Yet)
+
+Before deploying, complete these manual steps:
+
+- [ ] **Vercel Project**: Create one project, import `minhazexo/Prompt-To-Invoice`, Root Directory = `./`
+- [ ] **Environment Variables**: Add `JWT_SECRET`, `MONGODB_URI`, `GEMINI_API_KEY` (backend) and leave `NEXT_PUBLIC_API_URL` empty (frontend)
+- [ ] **MongoDB Atlas**: Allow Vercel egress IPs (`0.0.0.0/0`) in Network Access
+- [ ] **Gemini API Key**: Ensure the key is valid and not leaked/revoked
+- [ ] **Deploy**: Trigger deployment in Vercel dashboard
+- [ ] **Verify**: Visit `https://your-project.vercel.app/` and `https://your-project.vercel.app/api/`
+
+### Known Limitations (Production)
 
 | Limitation | Detail | Workaround |
-|------------|--------|----------|
+|------------|--------|------------|
 | **Uploads are ephemeral** | `/tmp` filesystem is per-instance; files disappear on recycle | Move uploads to S3/R2 or object storage |
-| **4.5 MB request body limit** | Vercel caps request bodies | Compress images client-side before upload |
-| **AI timeout (Hobby plan)** | 10s max function duration on Vercel Hobby | Upgrade to Vercel Pro (300s configured in `vercel.json`) |
-| **No persistent file storage** | Vercel functions are stateless | Use database for structured data, object storage for files |
+| **4.5 MB request body limit** | Vercel caps request bodies regardless of Express setting | Compress images client-side before upload |
+| **AI timeout (Hobby plan)** | 10s max function duration on Vercel Hobby | Upgrade to Vercel Pro for longer AI calls |
 
 ---
 
 ## 9. Security Checklist
 
 - [ ] No `.env` files committed to Git (`.env` is in `.gitignore`)
-- [ ] `JWT_SECRET` is a strong, unique random string
+- [ ] `JWT_SECRET` is a strong, unique random string per environment
 - [ ] `GEMINI_API_KEY` is set only in Vercel environment variables
-- [ ] `MONGODB_URI` contains credentials but is never logged
+- [ ] `MONGODB_URI` contains credentials but is never logged to console
 - [ ] Backend secrets (`JWT_SECRET`, `MONGODB_URI`, `GEMINI_API_KEY`) are never exposed to frontend
-- [ ] `NEXT_PUBLIC_API_URL` is empty or set to same domain (no cross-origin leakage)
-- [ ] `.env.example` files contain only placeholder values
+- [ ] `NEXT_PUBLIC_API_URL` is empty (no cross-origin leakage)
+
+---
+
+## 10. Questions / Decisions Already Confirmed by You
+
+| Decision | Your Specification |
+|----------|-------------------|
+| One Vercel Project | Yes |
+| Repository Root | `./` |
+| Backend service name | `backend` |
+| Backend framework | Express |
+| Backend root | `backend/` |
+| Frontend service name | `frontend` |
+| Frontend framework | Next.js |
+| Frontend root | `frontend/` |
+| Public frontend route | `/` |
+| Public backend API route | `/api/*` |
+| Service bindings | None needed (browser-side same-origin fetch only) |
+| `NEXT_PUBLIC_API_URL` | Empty (same-domain relative paths) |
+
+No further decisions needed — ready for your review and deployment when you're ready.
