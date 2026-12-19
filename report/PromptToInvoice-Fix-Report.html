@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>PromptToInvoice — fixing the five reported bugs</title>
+<style>
+  @page{ size:A4; margin:20mm 18mm 20mm 20mm; }
+  @page:first{ margin:0; }
+
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Segoe UI",-apple-system,Roboto,Arial,sans-serif;
+    color:#222; background:#fff; font-size:10.5pt; line-height:1.55;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+    orphans:3; widows:3;
+  }
+  p{margin:0 0 .65em;}
+  code{font-family:Consolas,"Cascadia Code",monospace; font-size:.88em; background:#f3f4f6; color:#111; padding:1px 5px; border-radius:3px;}
+
+  /* ---- title block (no gradient, just a document) ---- */
+  .titleblock{height:297mm; width:210mm; padding:34mm 22mm; display:flex; flex-direction:column; break-after:page;}
+  .titleblock .topline{font-family:Consolas,monospace; font-size:9pt; letter-spacing:.05em; color:#6b7280; border-bottom:1px solid #d1d5db; padding-bottom:8px;}
+  .titleblock h1{font-size:34pt; line-height:1.08; margin:46px 0 10px; font-weight:700; letter-spacing:-.5px; color:#111;}
+  .titleblock .sub{font-size:14pt; color:#4b5563; margin:0 0 40px; font-weight:400;}
+  .titleblock .meta{font-size:10pt; color:#374151; line-height:1.9;}
+  .titleblock .meta b{color:#111; font-weight:600; display:inline-block; min-width:92px;}
+  .titleblock .note{margin-top:auto; font-size:9pt; color:#6b7280; border-top:1px solid #e5e7eb; padding-top:10px;}
+
+  /* ---- body ---- */
+  h2{font-size:17pt; margin:22px 0 2px; color:#111; font-weight:700; line-height:1.2; break-after:avoid;}
+  h2 .num{color:#9ca3af; font-weight:600; margin-right:8px;}
+  h3{font-size:11pt; margin:16px 0 4px; color:#111; font-weight:700; break-after:avoid;}
+  .lead{color:#4b5563; margin:2px 0 14px;}
+  .divider{height:1px; background:#e5e7eb; border:0; margin:26px 0;}
+  .first{break-before:page;}
+
+  .tag{display:inline-block; font-family:Consolas,monospace; font-size:8.5pt; color:#047857; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:4px; padding:1px 7px; margin-left:8px; vertical-align:middle;}
+  .label{font-family:Consolas,monospace; font-size:9pt; color:#6b7280; text-transform:lowercase; letter-spacing:.03em; margin:14px 0 3px;}
+
+  pre{background:#0f172a; color:#e2e8f0; border-radius:7px; padding:11px 13px; font-size:9pt; line-height:1.45; overflow:auto; margin:6px 0 12px; font-family:Consolas,"Cascadia Code",monospace; break-inside:avoid;}
+  pre .del{color:#fca5a5;} pre .add{color:#6ee7b7;} pre .cm{color:#64748b;}
+  .filepath{font-family:Consolas,monospace; font-size:9pt; color:#374151; background:#f3f4f6; padding:1px 5px; border-radius:3px;}
+
+  .ba{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:6px 0 12px; break-inside:avoid;}
+  .ba .col{font-size:10pt; padding:2px 2px 2px 12px;}
+  .ba .before{border-left:3px solid #fca5a5;}
+  .ba .after{border-left:3px solid #6ee7b7;}
+  .ba .h{font-family:Consolas,monospace; font-size:8.5pt; letter-spacing:.04em; text-transform:uppercase; margin-bottom:3px;}
+  .ba .before .h{color:#b91c1c;} .ba .after .h{color:#047857;}
+
+  figure{margin:14px 0; text-align:left; break-inside:avoid;}
+  figure img{width:100%; max-width:100%; border:1px solid #d1d5db; border-radius:6px;}
+  figcaption{font-size:8.5pt; color:#6b7280; margin-top:5px;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px; break-inside:avoid;}
+  .grid2 figure{margin:14px 0 0;}
+
+  table{width:100%; border-collapse:collapse; font-size:9.5pt; margin:8px 0 12px; break-inside:avoid;}
+  th,td{text-align:left; padding:7px 9px; border-bottom:1px solid #e5e7eb; vertical-align:top;}
+  th{font-size:8.5pt; color:#6b7280; font-weight:600; text-transform:uppercase; letter-spacing:.04em; border-bottom:1px solid #d1d5db;}
+  td.ok{color:#047857;}
+
+  ul{margin:4px 0 10px; padding-left:18px;}
+  li{margin-bottom:4px;}
+  .aside{background:#f9fafb; border:1px solid #e5e7eb; border-radius:6px; padding:10px 14px; margin:14px 0; break-inside:avoid;}
+  .aside p{margin:0;}
+</style>
+</head>
+<body>
+
+<!-- ===== title ===== -->
+<section class="titleblock">
+  <div class="topline">prompttoinvoice / bugfix writeup</div>
+  <h1>Fixing the five<br/>reported bugs</h1>
+  <p class="sub">What was actually wrong, what I changed, and proof it works.</p>
+  <div class="meta">
+    <div><b>Project</b> PromptToInvoice — AI invoice generator</div>
+    <div><b>Release</b> v0.0.2</div>
+    <div><b>Date</b> 26 Nov 2026</div>
+    <div><b>Stack</b> Next.js 16 / React 19 · Express 5 · MongoDB · Gemini</div>
+    <div><b>Tested</b> backend :4000 + frontend :5173, real DB, real API key</div>
+  </div>
+  <div class="note">Internal engineering note. Screenshots and API responses below are from an actual run, not mockups.</div>
+</section>
+
+<!-- ===== intro ===== -->
+<div class="first">
+  <p>I started from the five items in <span class="filepath">problems.md</span> and worked through them one at a time.
+  For each one I reproduced it, found the real cause in the code, fixed it, and then checked it against the running
+  app — backend on <code>:4000</code>, frontend on <code>:5173</code>, a live MongoDB, and a working Gemini key.
+  Everything here is from that run.</p>
+  <p>Short version: all five are fixed. The annoying part was that a couple of them looked fine on the surface and
+  only broke in specific cases (decimals, mobile widths, unauthenticated calls), so I tested those specifically.</p>
+
+  <table>
+    <thead><tr><th>#</th><th>Reported problem</th><th>Real cause</th><th>Now</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Create with AI does nothing</td><td>Posted <code>aiInvoice.data</code> (undefined)</td><td class="ok">works</td></tr>
+      <tr><td>2</td><td>Mobile menu covers everything</td><td>overlay rendered always</td><td class="ok">works</td></tr>
+      <tr><td>3</td><td>Logo / stamp / signature uploads fail</td><td>Multer field names didn't match</td><td class="ok">works</td></tr>
+      <tr><td>4</td><td>Can't type 19.99</td><td><code>Number()||0</code> on every keystroke</td><td class="ok">works</td></tr>
+      <tr><td>5</td><td>AI endpoint open to anyone</td><td>no <code>requireAuth</code></td><td class="ok">works</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ===== bug 1 ===== -->
+<h2><span class="num">01</span>"Create with AI" did nothing <span class="tag">fixed</span></h2>
+<div class="label">what i saw</div>
+<p>In <b>Invoices → Create with AI</b> I'd paste a brief, hit Generate, and the modal just sat there. No invoice, no
+error, nothing. Refresh and it was gone.</p>
+<div class="label">what was actually happening</div>
+<p>The Gemini call was fine. The bug was the next step — the code sent <code>aiInvoice.data</code> to
+<code>/api/invoices</code>, but <code>aiInvoice</code> <em>is</em> the invoice object, so <code>.data</code> was
+<code>undefined</code>. The backend got an empty body, rejected it ("at least one item required"), and we only
+<code>console.error</code>'d the message — so the user never saw why it failed.</p>
+<div class="ba">
+  <div class="col before"><div class="h">before</div>sent <code>aiInvoice.data</code> (undefined); errors only logged to console</div>
+  <div class="col after"><div class="h">after</div>sends <code>aiInvoice</code>; create errors are thrown and shown in the modal</div>
+</div>
+<pre><span class="cm">// frontend/components/Invoices.jsx</span>
+<span class="del">- body: JSON.stringify(aiInvoice.data),</span>
+<span class="add">+ body: JSON.stringify(aiInvoice),</span>
+
+<span class="del">- console.error(errMsg); return;</span>
+<span class="add">+ throw new Error(errMsg);</span></pre>
+<div class="grid2">
+  <figure><img src="screenshots/04-ai-modal.png" alt="AI modal"/><figcaption>The modal with a pasted brief, before Generate.</figcaption></figure>
+  <figure><img src="screenshots/05-ai-created-invoice.png" alt="created invoice"/><figcaption>After Generate — the GreenVibe brief became INV-9207 ($120) and dropped me in the editor.</figcaption></figure>
+</div>
+
+<!-- ===== bug 2 ===== -->
+<h2><span class="num">02</span>Mobile menu covered the whole app <span class="tag">fixed</span></h2>
+<div class="label">what i saw</div>
+<p>Below 1024px the sidebar and its dark backdrop were just… there, on every page, and there was no way to close them.
+The app was unusable on a phone.</p>
+<div class="label">what was actually happening</div>
+<p>The overlay block in <span class="filepath">AppShell.jsx</span> wasn't behind the <code>mobileOpen</code> check, so
+it rendered permanently. The toggle logic existed; it just wasn't gating the markup.</p>
+<pre><span class="cm">// frontend/components/AppShell.jsx</span>
+<span class="del">- &lt;div className={appShellStyles.mobileOverlay}&gt;</span>
+<span class="add">+ {mobileOpen &amp;&amp; (</span>
+<span class="add">+   &lt;div className={appShellStyles.mobileOverlay}&gt;</span>
+    ...
+<span class="add">+   &lt;/div&gt;</span>
+<span class="add">+ )}</span></pre>
+<div class="grid2">
+  <figure><img src="screenshots/07-mobile-menu-closed.png" alt="closed"/><figcaption>390px, menu closed — the page is actually usable now.</figcaption></figure>
+  <figure><img src="screenshots/08-mobile-menu-open.png" alt="open"/><figcaption>Tap the hamburger and it opens; the X (or backdrop) closes it.</figcaption></figure>
+</div>
+
+<!-- ===== bug 3 ===== -->
+<h2><span class="num">03</span>Logo, stamp &amp; signature uploads failed <span class="tag">fixed</span></h2>
+<div class="label">what i saw</div>
+<p>Saving the business profile with any image gave <b>"Unexpected field"</b> and nothing saved.</p>
+<div class="label">what was actually happening</div>
+<p>Name mismatch. The form sends the files as <code>logo</code> / <code>stamp</code> / <code>signature</code>, but the
+Multer config only listed <code>logoName</code> / <code>stampName</code> / <code>signatureNameMeta</code>. Multer
+throws on any field it doesn't recognise, hence the error.</p>
+<pre><span class="cm">// backend/routes/businessProfileRouter.js  (POST and PUT)</span>
+  upload.fields([
+    {name: "logoName", maxCount:1},
+    {name: "stampName", maxCount:1},
+    {name: "signatureNameMeta", maxCount:1},
+<span class="add">+   {name: "logo", maxCount:1},</span>
+<span class="add">+   {name: "stamp", maxCount:1},</span>
+<span class="add">+   {name: "signature", maxCount:1},</span>
+  ]),</pre>
+<p>I added the short names alongside the old ones rather than renaming, so nothing else that already uses the long
+names breaks. The controller already read both.</p>
+<div class="grid2">
+  <figure><img src="screenshots/06-business-profile-uploads.png" alt="uploads"/><figcaption>All three uploaded and previewing.</figcaption></figure>
+  <figure><img src="screenshots/06b-profile-persisted.png" alt="persisted"/><figcaption>Reloaded the page — they come back from the DB, so they actually saved.</figcaption></figure>
+</div>
+
+<!-- ===== bug 4 ===== -->
+<h2><span class="num">04</span>Couldn't type decimal prices <span class="tag">fixed</span></h2>
+<div class="label">what i saw</div>
+<p>Trying to type <code>19.99</code>, the dot vanished the moment I hit it. Clearing a field snapped it back to
+<code>0</code>. Basically you couldn't enter a fractional price or quantity.</p>
+<div class="label">what was actually happening</div>
+<p>Two things. <code>updateItem()</code> ran <code>Number(value) || 0</code> on every keystroke — and
+<code>Number(".")</code> is <code>NaN</code>, so <code>NaN || 0</code> reset the field to 0. On top of that the quantity
+input had <code>pattern="[0-9]*"</code>, which blocks the dot outright.</p>
+<pre><span class="cm">// frontend/components/CreateInvoice.jsx</span>
+<span class="del">- else it[key] = Number(value) || 0;</span>
+<span class="add">+ else if (key === "qty" || key === "unitPrice") it[key] = value;</span>
+<span class="add">+ else it[key] = Number(value) || 0;</span>
+
+<span class="del">- pattern="[0-9]*"  inputMode="numeric"</span>
+<span class="add">+ inputMode="decimal"</span></pre>
+<p>Now qty and unit price stay as raw strings while you type, and get converted to numbers only when totals are
+computed / on save.</p>
+<figure><img src="screenshots/03-decimal-prices.png" alt="decimals"/><figcaption>2 × 19.99 → $39.98 line, 18% tax $7.20, total $47.18. Typed normally, no fighting the field.</figcaption></figure>
+
+<!-- ===== bug 5 ===== -->
+<h2><span class="num">05</span>The AI endpoint had no login check <span class="tag">fixed</span></h2>
+<div class="label">what i saw</div>
+<p><code>POST /api/ai/generate</code> answered fine with no token at all. Anyone who found the URL could burn the
+Gemini quota.</p>
+<div class="label">what was actually happening</div>
+<p>The router never applied <code>requireAuth</code>, unlike the invoice and profile routers. One line short.</p>
+<pre><span class="cm">// backend/routes/aiInvoiceRouter.js</span>
+<span class="add">+ import { requireAuth } from "./../middleware/requireAuth.js";</span>
+  const aiInvoiceRouter = express.Router();
+<span class="add">+ aiInvoiceRouter.use(requireAuth);</span></pre>
+<div class="label">checked against the running server</div>
+<pre><span class="cm"># no token</span>
+POST /api/ai/generate  →  <span class="del">401</span>
+<span class="cm"># with a valid login token</span>
+POST /api/ai/generate  →  <span class="add">200 (reaches the handler)</span></pre>
+
+<hr class="divider"/>
+
+<!-- ===== other fixes ===== -->
+<h2><span class="num">+</span>Other things I had to fix to test any of this</h2>
+<p class="lead">The five above were the reported bugs, but the app wouldn't even build or run on this machine until I
+sorted a few things out. Worth noting so it doesn't bite the next person.</p>
+<table>
+  <thead><tr><th>Where</th><th>Problem</th><th>What I did</th></tr></thead>
+  <tbody>
+    <tr><td>CSS build</td><td>The <code>flex-ui-animates</code> Tailwind plugin crashed the PostCSS worker natively — build exited with no CSS and no real error.</td><td>Pulled the plugin out of <span class="filepath">tailwind.config.js</span>. Nothing used it; animations are hand-written in <code>globals.css</code>.</td></tr>
+    <tr><td>Turbopack</td><td><code>next dev/build</code> died on Windows + Node 24 with <code>os error 10054</code>.</td><td>Default scripts now pass <code>--webpack</code>; left <code>dev:turbo</code>/<code>build:turbo</code> for mac/Linux.</td></tr>
+    <tr><td>Workspace root</td><td>Next picked the monorepo parent (two lockfiles) as the root.</td><td><code>outputFileTracingRoot: __dirname</code> in <span class="filepath">next.config.js</span>.</td></tr>
+    <tr><td>Dead buttons in dev</td><td>Next 16 blocked the HMR socket from <code>127.0.0.1</code>, so the page rendered but never hydrated.</td><td>Added <code>allowedDevOrigins: ["127.0.0.1"]</code>.</td></tr>
+    <tr><td>CORS</td><td>Hardcoded to <code>localhost:5173</code>; 127.0.0.1 and the LAN IP failed.</td><td>Origin function now allows localhost, 127.0.0.1 and private ranges. Auth is Bearer (no cookies) so it's fine.</td></tr>
+    <tr><td>Preview 404</td><td>A brand-new draft's client UUID hit the API and 404'd under StrictMode's double render.</td><td>Read the handoff state once with a <code>useRef</code>; only send real ids (ObjectId / <code>INV-</code>) to the server.</td></tr>
+  </tbody>
+</table>
+<div class="aside"><p><b>Build check:</b> <code>next build --webpack</code> exits 0 with all 11 routes. <code>next dev</code>
+comes up in about a second, no crash.</p></div>
+
+<!-- ===== verification ===== -->
+<h2><span class="num">✓</span>How I checked it</h2>
+<p class="lead">Started both servers and drove the real app in a browser, against the real DB and a real Gemini key.</p>
+<table>
+  <thead><tr><th>Flow</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>Log in</td><td class="ok">lands on the dashboard, account shown</td></tr>
+    <tr><td>Dashboard</td><td class="ok">stats + recent invoices, DB connected</td></tr>
+    <tr><td>Create with AI (1)</td><td class="ok">INV-9207, GreenVibe, $120 — saved and opened in the editor</td></tr>
+    <tr><td>Decimal price (4)</td><td class="ok">2 × 19.99 → $47.18 total after 18% tax</td></tr>
+    <tr><td>Uploads (3)</td><td class="ok">logo/stamp/signature saved and still there after reload</td></tr>
+    <tr><td>Mobile menu (2)</td><td class="ok">hidden at 390px, opens on tap, closes on X</td></tr>
+    <tr><td>AI auth (5)</td><td class="ok">401 without a token, 200 with one</td></tr>
+  </tbody>
+</table>
+<div class="grid2">
+  <figure><img src="screenshots/01-login.png" alt="login"/><figcaption>Login.</figcaption></figure>
+  <figure><img src="screenshots/02-dashboard.png" alt="dashboard"/><figcaption>Dashboard after logging in.</figcaption></figure>
+</div>
+
+<!-- ===== notes ===== -->
+<h2><span class="num">!</span>Loose ends / notes</h2>
+<ul>
+  <li><b>Gemini model names.</b> The old <code>gemini-2.5-*</code> candidates are retired for new keys and return 404.
+  I switched <span class="filepath">aiInvoiceRouter.js</span> to the current flash models and made the loop fall through
+  on quota/model errors. If Generate ever 404s again, check the key and the model list first.</li>
+  <li><b>Test data.</b> I made a throwaway account (<code>demo@prompttoinvoice.test</code>) plus a test profile and an
+  invoice to verify uploads. Delete those before handing this off.</li>
+  <li><b>Secrets.</b> <span class="filepath">backend/.env</span> has the real JWT secret, Mongo URI and Gemini key. Don't
+  commit it, and rotate the key if it's been shared.</li>
+</ul>
+
+<p style="margin-top:26px; border-top:1px solid #e5e7eb; padding-top:10px; color:#6b7280; font-size:9pt;">
+PromptToInvoice · v0.0.2 · 26 Nov 2026</p>
+
+</body>
+</html>

@@ -123,6 +123,69 @@ npm start
 
 The production frontend runs on port `5173` using the current start script. Start the backend separately with `cd backend && npm start`.
 
+## Deploying to Vercel
+
+The repository holds two deployable apps. Create two Vercel projects from the
+same Git repository and set each project's **Root Directory** to the folder
+below. No `vercel.json` is needed: Vercel auto-detects both Next.js and
+Express.
+
+### 1. Backend project (`backend`)
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `backend` |
+| Framework Preset | Express (auto-detected) |
+| Environment variables | `JWT_SECRET`, `MONGODB_URI`, `GEMINI_API_KEY`, `CORS_ORIGINS`, `PUBLIC_API_URL` |
+
+```env
+JWT_SECRET=replace_with_a_long_random_secret
+MONGODB_URI=your_mongodb_connection_string
+GEMINI_API_KEY=your_gemini_api_key
+CORS_ORIGINS=https://your-frontend.vercel.app
+PUBLIC_API_URL=https://your-backend.vercel.app
+```
+
+- `backend/server.js` exports the Express app (`export default app`) and only
+  calls `app.listen` when it is not running on Vercel, so the same file works
+  locally and as a Vercel Function.
+- The Mongoose connection is cached per instance, and every `/api` request
+  waits for it. A database outage answers `503` instead of crashing.
+- `CORS_ORIGINS` is a comma-separated list of allowed browser origins.
+  `localhost`, private-network hosts and `*.vercel.app` are always allowed.
+- `PUBLIC_API_URL` is the absolute origin stored in uploaded-file links; when
+  unset, the request origin is used.
+- In MongoDB Atlas, allow Vercel's egress IPs (`0.0.0.0/0` unless you use Vercel
+  Secure Compute).
+
+### 2. Frontend project (`frontend`)
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `frontend` |
+| Framework Preset | Next.js (auto-detected) |
+| Environment variable | `NEXT_PUBLIC_API_URL` |
+
+```env
+NEXT_PUBLIC_API_URL=https://your-backend.vercel.app
+```
+
+`NEXT_PUBLIC_API_URL` is read in `frontend/lib/apiBase.js` and inlined at build
+time, so set it before the first deployment and redeploy after changing it.
+When it is unset, requests fall back to `http://localhost:4000`.
+
+### Deployed limitations
+
+- **Uploads are ephemeral.** Vercel's filesystem is read-only except `/tmp`, so
+  `UPLOAD_DIR` defaults to `/tmp/uploads` there. Files disappear when the
+  function instance recycles; use a mounted volume or object storage (S3/R2) if
+  uploaded logos, stamps and signatures must persist.
+- **4.5 MB request body limit.** Vercel rejects larger request bodies, which caps
+  upload size regardless of the Express `20mb` JSON limit.
+- **AI generation duration.** `/api/ai/generate` can try several Gemini models;
+  raise the function's max duration in the Vercel project settings if it times
+  out.
+
 ## API overview
 
 The backend exposes REST endpoints under `/api`, including:

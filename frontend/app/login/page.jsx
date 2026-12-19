@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { loginStyles } from "@/assets/dummyStyles";
 import { useAuth } from "@/context/AuthContext";
+import ThemeToggle from "@/components/ThemeToggle";
 
 function LoginForm() {
   const router = useRouter();
@@ -36,6 +37,9 @@ function LoginForm() {
 
   return (
     <div className={loginStyles.root}>
+      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+        <ThemeToggle />
+      </div>
       <div className={loginStyles.container}>
         <div className={loginStyles.formContainer}>
           <h1 className={loginStyles.title}>Welcome back</h1>

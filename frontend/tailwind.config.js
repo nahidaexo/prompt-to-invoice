@@ -1,87 +1,133 @@
 /** @type {import('tailwindcss').Config} */
-module.exports = {
-  // Explicit default ('media' = respect the OS/browser color-scheme preference).
-  // Nothing in this app uses `dark:` variants yet, but this documents the
-  // current behavior rather than leaving it implicit.
-  darkMode: "media",
 
-  // Every place Tailwind classes actually appear in this project. Kept split
-  // by folder (rather than one broad "./**/*.{js,jsx}") so it's obvious what
-  // feeds the scanner, and so build tools don't waste time walking
-  // node_modules/.next/public.
+// Every palette colour is a CSS variable (defined in app/globals.css for the
+// light theme and the .dark class, and re-scoped to light inside the printed
+// invoice paper). Channels are space separated RGB so Tailwind opacity
+// modifiers (e.g. border-line/60, text-white/70) keep working.
+const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
+module.exports = {
+  darkMode: "class",
+
   content: [
-    "./app/**/*.{js,jsx}", // route pages + layouts (App Router)
-    "./components/**/*.{js,jsx}", // shared UI (Navbar, AppShell, Dashboard, ...)
-    "./context/**/*.{js,jsx}", // AuthContext (SignedIn/SignedOut render classes)
-    "./assets/**/*.{js,jsx}", // dummyStyles.js — the class-name string source of truth
-    "./lib/**/*.{js,jsx}", // small helpers; included for completeness
+    "./app/**/*.{js,jsx}",
+    "./components/**/*.{js,jsx}",
+    "./context/**/*.{js,jsx}",
+    "./assets/**/*.{js,jsx}",
+    "./lib/**/*.{js,jsx}",
   ],
 
   theme: {
     extend: {
-      // AppShell's header CTA button (components/AppShell.jsx) switches between
-      // "Create Invoice" and "Create" with `xs:inline` / `xs:hidden`, but Tailwind
-      // has no `xs` breakpoint out of the box. 480px matches the mobile cutoff
-      // already used for the print-preview layout in app/globals.css, so it's
-      // consistent with the one "small mobile" line this codebase already draws.
       screens: {
         xs: "480px",
       },
 
-      // The primary CTA gradient (`from-blue-600 to-indigo-600`) is repeated
-      // ~17 times across dummyStyles.js (buttons, active nav links, totals).
-      // Aliased here as `brand`/`brand-dark` so a future rename only touches
-      // one place; existing components keep working unchanged either way.
+      // "Ledger paper" palette — an invoice is a printed document, so the
+      // product is built from ink, paper, hairlines and one seal green.
       colors: {
+        ink: {
+          DEFAULT: v("c-ink"),
+          800: v("c-ink-800"),
+          700: v("c-ink-700"),
+          600: v("c-ink-600"),
+        },
         brand: {
-          DEFAULT: "#2563eb", // Tailwind's blue-600
-          dark: "#4338ca", // Tailwind's indigo-700
+          DEFAULT: v("c-brand"),
+          dark: v("c-brand-dark"),
+          darker: v("c-brand-darker"),
+          light: v("c-brand-light"),
+          soft: v("c-brand-soft"),
+          50: v("c-brand-50"),
+        },
+        accent: {
+          DEFAULT: v("c-accent"),
+          dark: v("c-accent-dark"),
+          soft: v("c-accent-soft"),
+        },
+        line: v("c-line"),
+        canvas: v("c-canvas"),
+        muted: v("c-muted"),
+
+        // Semantic surface tokens for theming:
+        // surface = cards, inputs, popovers; solid = always-dark ink blocks
+        // (sidebar, footer); onbrand = text placed on a brand fill.
+        surface: v("c-surface"),
+        solid: v("c-solid"),
+        onbrand: v("c-onbrand"),
+
+        // Pastel status / icon tints, dark-mode aware.
+        rose: {
+          50: v("c-rose-50"),
+          100: v("c-rose-100"),
+          200: v("c-rose-200"),
+          300: v("c-rose-300"),
+          400: v("c-rose-400"),
+          500: v("c-rose-500"),
+          600: v("c-rose-600"),
+          700: v("c-rose-700"),
+          800: v("c-rose-800"),
+        },
+        emerald: {
+          50: v("c-emerald-50"),
+          500: v("c-emerald-500"),
+          600: v("c-emerald-600"),
+        },
+        amber: {
+          50: v("c-amber-50"),
+          600: v("c-amber-600"),
+        },
+        indigo: {
+          50: v("c-indigo-50"),
+          600: v("c-indigo-600"),
+          700: v("c-indigo-700"),
+        },
+        gray: {
+          400: v("c-gray-400"),
+          500: v("c-gray-500"),
+          600: v("c-gray-600"),
+          700: v("c-gray-700"),
+          800: v("c-gray-800"),
+          900: v("c-gray-900"),
         },
       },
 
-      // `font-[pacifico]` shows up in every page's `pageContainer` style
-      // (dummyStyles.js) but no "Pacifico" font is ever loaded, so it silently
-      // falls back to the browser default. This token doesn't change that —
-      // it just gives the intended stack a name if the font is added later
-      // (e.g. via next/font/google) and the arbitrary-value classes are
-      // swapped for `font-pacifico`.
+      // The font stacks come from next/font (app/layout.jsx), which self-hosts
+      // the files and sets these CSS variables.
       fontFamily: {
-        pacifico: ["Pacifico", "cursive"],
+        display: ["var(--font-display)", "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
 
-      // Tailwind's default box-shadow scale stops at `shadow-2xl`, but
-      // `hover:shadow-3xl` is used twice in dummyStyles.js (Hero's primary
-      // button and the hero demo card) — without this, both currently
-      // compile to nothing and the hover has no effect at all.
-      boxShadow: {
-        "3xl": "0 35px 60px -15px rgba(0, 0, 0, 0.3)",
-      },
-
-      // Not referenced anywhere yet — the default scale (up to `rounded-3xl`)
-      // covers every card/button in this app today. Added as a real, working
-      // token in case a future design (e.g. an even softer modal or hero
-      // panel) wants a bigger radius than `rounded-3xl` without another trip
-      // through this file.
+      // Print-like corner radii: nearly square, never pillowy.
       borderRadius: {
-        "4xl": "2rem",
+        sm: "2px",
+        DEFAULT: "3px",
+        md: "4px",
+        lg: "6px",
+        xl: "8px",
+        "2xl": "10px",
+        "3xl": "14px",
+        "4xl": "18px",
       },
 
-      // Also unused today: AppShell's mobile drawer and sticky header sit at
-      // z-40/z-50 (both in Tailwind's default scale already). These two
-      // extra steps exist for whatever eventually needs to stack above them
-      // — a toast, a confirm dialog, a tooltip — without picking an
-      // arbitrary `z-[9999]` at the call site.
+      boxShadow: {
+        card: "0 1px 2px rgb(var(--c-shadow) / 0.05)",
+        "card-hover": "0 14px 34px -18px rgb(var(--c-shadow) / 0.24)",
+        pop: "0 40px 80px -36px rgb(var(--c-shadow) / 0.32)",
+        "3xl": "0 35px 60px -15px rgb(var(--c-shadow) / 0.3)",
+      },
+
+      maxWidth: {
+        shell: "1180px",
+      },
+
       zIndex: {
         60: "60",
         70: "70",
       },
 
-      // New, unused utilities — `app/globals.css` already hand-writes the
-      // `animate-blob` / `animate-float-*` / `animate-pulse-slow` keyframes
-      // this project actually uses, so those are deliberately *not*
-      // duplicated here (that would just create two competing definitions
-      // of the same class). `fade-in` and `slide-up` are real, working
-      // Tailwind animations nothing currently applies.
       keyframes: {
         "fade-in": {
           "0%": { opacity: "0" },
@@ -99,12 +145,5 @@ module.exports = {
     },
   },
 
-  plugins: [
-    // NOTE: The `flex-ui-animates` plugin was removed here. On Windows + Node 24
-    // (v24.20.0) loading/calling it crashes the Tailwind/PostCSS worker natively
-    // (silent exit 1, "Rebuilding..." then dies, no CSS emitted) — which took the
-    // whole `next dev`/`next build` pipeline down with it. This app does not use
-    // any flex-ui-animates utility classes (all animations are hand-written in
-    // app/globals.css), so dropping the plugin is safe and restores the build.
-  ].filter(Boolean),
+  plugins: [],
 };

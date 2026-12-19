@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { navbarStyles } from '@/assets/dummyStyles';
 import { SignedOut, useAuth } from '@/context/AuthContext';
+import ThemeToggle from '@/components/ThemeToggle';
 
 const Navbar = () => {
 
@@ -73,13 +74,14 @@ const Navbar = () => {
                             <a href='#features' className={navbarStyles.navLink}>
                                 Features
                             </a>
-                            <a href='#pricing' className={navbarStyles.navLinkInactive}>
+                            <a href='#pricing' className={navbarStyles.navLink}>
                                 Pricing
                             </a>
                         </div>
                     </div>
 
-                    <div className='flex items-center gap-4'>
+                    <div className='flex items-center gap-2 sm:gap-3'>
+                        <ThemeToggle />
                         <div className={navbarStyles.authSection}>
                             <SignedOut>
                                 <button onClick={openSignIn} className={navbarStyles.signInButton} type='button'>

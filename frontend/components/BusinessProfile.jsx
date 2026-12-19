@@ -9,8 +9,7 @@ import {
   Trash2 as DeleteIcon,
   RotateCcw as ResetIcon,
 } from "lucide-react";
-
-const API_BASE = "http://localhost:4000";
+import API_BASE from "@/lib/apiBase";
 
 const DEFAULT_META = {
   businessName: "",
@@ -70,6 +69,12 @@ const BusinessProfile = () => {
   const [meta, setMeta] = useState(DEFAULT_META);
   const [saving, setSaving] = useState(false);
 
+  // Multi-profile support (Business / Enterprise). One profile is the default.
+  const [profiles, setProfiles] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
+  const [loadingProfiles, setLoadingProfiles] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
+
   const [files, setFiles] = useState({
     logo: null,
     stamp: null,
@@ -94,61 +99,120 @@ const BusinessProfile = () => {
     }
   }, [getToken, isLoaded, isSignedIn]);
 
-  useEffect(() => {
-    let mounted = true;
+  function applyProfile(data) {
+    const serverMeta = {
+      businessName: data.businessName ?? "",
+      email: data.email ?? "",
+      address: data.address ?? "",
+      phone: data.phone ?? "",
+      taxId: data.taxId ?? data.gst ?? "", // Support legacy GST field
+      logoUrl: data.logoUrl ?? null,
+      stampUrl: data.stampUrl ?? null,
+      signatureUrl: data.signatureUrl ?? null,
+      signatureOwnerName: data.signatureOwnerName ?? "",
+      signatureOwnerTitle: data.signatureOwnerTitle ?? "",
+      defaultTaxPercent: data.defaultTaxPercent ?? 0,
+      notes: data.notes ?? "",
+      profileId: data._id ?? null,
+    };
+    setMeta(serverMeta);
+    setPreviews({
+      logo: resolveImageUrl(serverMeta.logoUrl),
+      stamp: resolveImageUrl(serverMeta.stampUrl),
+      signature: resolveImageUrl(serverMeta.signatureUrl),
+    });
+    setSelectedId(data._id ?? null);
+  }
 
-    async function fetchProfile() {
-      if (!isLoaded || !isSignedIn) return;
-
+  const loadProfiles = useCallback(async () => {
+    if (!isLoaded || !isSignedIn) return;
+    setLoadingProfiles(true);
+    try {
       const token = await getAuthToken();
       if (!token) return;
-
-      try {
-        const res = await fetch(`${API_BASE}/api/businessProfile/me`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        if (!res.ok) return;
-
-        const json = await res.json().catch(() => null);
-        const data = json?.data;
-        if (!data || !mounted) return;
-
-        const serverMeta = {
-          businessName: data.businessName ?? "",
-          email: data.email ?? "",
-          address: data.address ?? "",
-          phone: data.phone ?? "",
-          taxId: data.taxId ?? data.gst ?? "", // Support legacy GST field
-          logoUrl: data.logoUrl ?? null,
-          stampUrl: data.stampUrl ?? null,
-          signatureUrl: data.signatureUrl ?? null,
-          signatureOwnerName: data.signatureOwnerName ?? "",
-          signatureOwnerTitle: data.signatureOwnerTitle ?? "",
-          defaultTaxPercent: data.defaultTaxPercent ?? 0,
-          notes: data.notes ?? "",
-          profileId: data._id ?? null,
-        };
-
-        setMeta(serverMeta);
-        setPreviews({
-          logo: resolveImageUrl(serverMeta.logoUrl),
-          stamp: resolveImageUrl(serverMeta.stampUrl),
-          signature: resolveImageUrl(serverMeta.signatureUrl),
-        });
-      } catch (err) {
-        console.error("fetchProfile error:", err);
+      const res = await fetch(`${API_BASE}/api/businessProfile`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const json = await res.json().catch(() => null);
+      const list = Array.isArray(json?.data) ? json.data : [];
+      setProfiles(list);
+      // Keep current selection if still present, else default/first.
+      const current = list.find((p) => String(p._id) === String(selectedId));
+      if (current) {
+        applyProfile(current);
+      } else if (list.length) {
+        const def = list.find((p) => p.isDefault) || list[0];
+        applyProfile(def);
       }
+    } catch (err) {
+      console.error("loadProfiles error:", err);
+    } finally {
+      setLoadingProfiles(false);
     }
+  }, [getAuthToken, isLoaded, isSignedIn, selectedId]);
 
-    fetchProfile();
+  useEffect(() => {
+    loadProfiles();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoaded, isSignedIn]);
 
-    return () => {
-      mounted = false;
-    };
-  }, [getAuthToken, isLoaded, isSignedIn]);
+  function selectProfile(id) {
+    const found = profiles.find((p) => String(p._id) === String(id));
+    if (found) applyProfile(found);
+  }
+
+  function newProfile() {
+    Object.values(previews).forEach((src) => {
+      if (src?.startsWith("blob:")) URL.revokeObjectURL(src);
+    });
+    setMeta(DEFAULT_META);
+    setFiles({ logo: null, stamp: null, signature: null });
+    setPreviews({ logo: null, stamp: null, signature: null });
+    setSelectedId(null);
+  }
+
+  async function removeProfile() {
+    if (!meta.profileId) return;
+    if (!confirm("Delete this business profile? This cannot be undone.")) return;
+    setActionBusy(true);
+    try {
+      const token = await getAuthToken();
+      const res = await fetch(`${API_BASE}/api/businessProfile/${meta.profileId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) throw new Error(json?.message || "Delete failed");
+      setSelectedId(null);
+      await loadProfiles();
+      alert("Profile deleted.");
+    } catch (err) {
+      alert(err?.message || "Failed to delete profile");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function makeDefault() {
+    if (!meta.profileId) return;
+    setActionBusy(true);
+    try {
+      const token = await getAuthToken();
+      const res = await fetch(`${API_BASE}/api/businessProfile/${meta.profileId}/default`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) throw new Error(json?.message || "Failed");
+      await loadProfiles();
+      alert("Default profile updated.");
+    } catch (err) {
+      alert(err?.message || "Failed to set default");
+    } finally {
+      setActionBusy(false);
+    }
+  }
 
   function updateMeta(field, value) {
     setMeta((prev) => ({ ...prev, [field]: value }));
@@ -253,6 +317,7 @@ const BusinessProfile = () => {
       }
 
       alert("Saved successfully");
+      await loadProfiles();
     } catch (err) {
       console.error("handleSave error:", err);
       alert(err?.message || "Error saving profile");
@@ -276,26 +341,70 @@ const BusinessProfile = () => {
   return (
     <div className={businessProfileStyles.pageContainer}>
       <div className={businessProfileStyles.headerContainer}>
-        <h1 className={businessProfileStyles.headerTitle}>Business Profile</h1>
+        <h1 className={businessProfileStyles.headerTitle}>Business profile</h1>
         <p className={businessProfileStyles.headerSubtitle}>
-          Configure your company details, branding assets and invoice defaults
+          What every invoice carries: your letterhead, tax details and defaults.
         </p>
 
         {!isSignedIn && (
-          <div
-            style={{
-              marginTop: 12,
-              color: "#92400e",
-              background: "#fff7ed",
-              padding: 10,
-              borderRadius: 8,
-            }}
-          >
+          <div className="mt-3 rounded-lg border border-accent/25 bg-accent-soft px-3 py-2.5 text-[13px] text-accent-dark">
             You are not signed in. Please sign in to load and save your business
             profile.
           </div>
         )}
       </div>
+
+      {/* Profile selector (multiple business profiles) */}
+      <div className={businessProfileStyles.profileToolbar}>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label className={businessProfileStyles.profileToolbarLabel}>
+            Profile
+          </label>
+          <select
+            value={selectedId || ""}
+            onChange={(e) => selectProfile(e.target.value)}
+            disabled={loadingProfiles || profiles.length === 0}
+            className={businessProfileStyles.profileToolbarSelect}
+          >
+              {profiles.length === 0 && <option value="">No profiles yet</option>}
+              {profiles.map((p) => (
+                <option key={p._id} value={p._id}>
+                  {p.businessName || "Untitled"}{p.isDefault ? " (default)" : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className={businessProfileStyles.profileToolbarActions}>
+            <button
+              type="button"
+              onClick={newProfile}
+              className={businessProfileStyles.profilePrimary}
+            >
+              New profile
+            </button>
+            {meta.profileId && (
+              <>
+                <button
+                  type="button"
+                  onClick={makeDefault}
+                  disabled={actionBusy}
+                  className={businessProfileStyles.profileSecondary}
+                >
+                  Set as default
+                </button>
+                <button
+                  type="button"
+                  onClick={removeProfile}
+                  disabled={actionBusy}
+                  className={businessProfileStyles.profileDanger}
+                >
+                  Delete
+                </button>
+              </>
+            )}
+          </div>
+        </div>
 
       <form onSubmit={handleSave} className={businessProfileStyles.pageContainer}>
         <div className={businessProfileStyles.cardContainer}>
@@ -383,7 +492,7 @@ const BusinessProfile = () => {
           <div className={businessProfileStyles.gridCols2Lg}>
             <div className="space-y-6">
               <div>
-                <h3 className="text-lg font-medium text-gray-900 mb-4">Company Logo</h3>
+                <h3 className="mb-3 text-[12.5px] font-medium text-ink">Company Logo</h3>
 
                 <div className={businessProfileStyles.uploadArea}>
                   {previews.logo ? (
@@ -459,7 +568,7 @@ const BusinessProfile = () => {
 
             <div className="space-y-6">
               <div>
-                <h3 className="text-lg font-medium text-gray-900 mb-4">
+                <h3 className="mb-3 text-[12.5px] font-medium text-ink">
                   Tax Setting
                 </h3>
 
@@ -515,7 +624,7 @@ const BusinessProfile = () => {
 
           <div className={businessProfileStyles.gridCols2Lg}>
             <div>
-              <h3 className="text-lg font-medium text-gray-900 mb-4">
+              <h3 className="mb-3 text-[12.5px] font-medium text-ink">
                 Digital Stamp
               </h3>
 
@@ -590,7 +699,7 @@ const BusinessProfile = () => {
             </div>
 
             <div>
-              <h3 className="text-lg font-medium text-gray-900 mb-4">
+              <h3 className="mb-3 text-[12.5px] font-medium text-ink">
                 Digital Signature
               </h3>
 
@@ -715,7 +824,7 @@ const BusinessProfile = () => {
                 className={businessProfileStyles.saveButton}
               >
                 <SaveIcon className="w-4 h-4" />{" "}
-                {saving ? "Saving..." : "Save Profile"}
+                {saving ? "Saving…" : "Save profile"}
               </button>
 
               <button
@@ -723,7 +832,7 @@ const BusinessProfile = () => {
                 onClick={handleClearProfile}
                 className={businessProfileStyles.resetButton}
               >
-                <ResetIcon className="w-4 h-4" /> Clear Profile
+                <ResetIcon className="w-4 h-4" /> Clear profile
               </button>
             </div>
           </div>

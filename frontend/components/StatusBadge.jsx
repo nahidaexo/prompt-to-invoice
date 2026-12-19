@@ -2,158 +2,73 @@
 
 import React from "react";
 
-const StatusIcons = {
-  paid: ({ className = "w-3 h-3" }) => (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-    >
-      <path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  ),
-  unpaid: ({ className = "w-3 h-3" }) => (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <line x1="15" y1="9" x2="9" y2="15" />
-      <line x1="9" y1="9" x2="15" y2="15" />
-    </svg>
-  ),
-  overdue: ({ className = "w-3 h-3" }) => (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <polyline points="12 6 12 12 16 14" />
-    </svg>
-  ),
-  draft: ({ className = "w-3 h-3" }) => (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <line x1="12" y1="8" x2="12" y2="12" />
-      <line x1="12" y1="16" x2="12.01" y2="16" />
-    </svg>
-  ),
+// Status is a document stamp, not a notification: square corners, mono type,
+// one dot of colour. No gradients, no hover scale, no pulse.
+const statusConfig = {
+  paid: {
+    label: "Paid",
+    dot: "bg-brand",
+    box: "border-brand/25 bg-brand-soft/70 text-brand-dark",
+  },
+  unpaid: {
+    label: "Unpaid",
+    dot: "bg-accent",
+    box: "border-accent/25 bg-accent-soft/70 text-accent-dark",
+  },
+  overdue: {
+    label: "Overdue",
+    dot: "bg-rose-600",
+    box: "border-rose-200 bg-rose-50 text-rose-700",
+  },
+  draft: {
+    label: "Draft",
+    dot: "bg-muted/45",
+    box: "border-line bg-canvas text-muted",
+  },
 };
 
-const StatusBadge = ({
-  status = "",
-  size = "default",
-  showIcon = true,
-}) => {
-  const s = (status || "").toLowerCase();
+const sizeClasses = {
+  small: "gap-1 px-1.5 py-0.5 text-[10px]",
+  default: "gap-1.5 px-2 py-1 text-[11px]",
+  large: "gap-2 px-2.5 py-1.5 text-[12px]",
+};
 
-  const statusConfig = {
-    paid: {
-      bg: "bg-emerald-50/80 backdrop-blur-sm",
-      text: "text-emerald-700",
-      border: "border-emerald-200",
-      icon: "paid",
-      gradient: "from-emerald-400 to-green-500",
-    },
-    unpaid: {
-      bg: "bg-amber-50/80 backdrop-blur-sm",
-      text: "text-amber-700",
-      border: "border-amber-200",
-      icon: "unpaid",
-      gradient: "from-amber-400 to-orange-500",
-    },
-    overdue: {
-      bg: "bg-rose-50/80 backdrop-blur-sm",
-      text: "text-rose-700",
-      border: "border-rose-200",
-      icon: "overdue",
-      gradient: "from-rose-400 to-red-500",
-    },
-    draft: {
-      bg: "bg-gray-50/80 backdrop-blur-sm",
-      text: "text-gray-700",
-      border: "border-gray-200",
-      icon: "draft",
-      gradient: "from-gray-400 to-gray-500",
-    },
-    default: {
-      bg: "bg-gray-50/80 backdrop-blur-sm",
-      text: "text-gray-700",
-      border: "border-gray-200",
-      icon: "draft",
-      gradient: "from-gray-400 to-gray-500",
-    },
-  };
+const dots = {
+  small: "h-[4px] w-[4px]",
+  default: "h-[5px] w-[5px]",
+  large: "h-[6px] w-[6px]",
+};
 
-  const config = statusConfig[s] || statusConfig.default;
-  const IconComponent = StatusIcons[config.icon] || StatusIcons.draft;
-
-  const sizeClasses = {
-    small: "px-2 py-1 text-xs gap-1.5",
-    default: "px-3 py-1.5 text-sm gap-2",
-    large: "px-4 py-2 text-base gap-2.5",
-  };
+const StatusBadge = ({ status = "", size = "default", showIcon = true }) => {
+  const key = (status || "").toLowerCase();
+  const config = statusConfig[key] || statusConfig.draft;
+  const label = statusConfig[key] ? config.label : status || "Draft";
 
   return (
-    <div
-      className={`inline-flex items-center ${
+    <span
+      className={`inline-flex items-center rounded-[2px] border font-mono tracking-[0.01em] ${
         sizeClasses[size] || sizeClasses.default
-      } rounded-full font-medium
-      ${config.bg} ${config.text} border ${config.border} transition-all duration-300
-      ease-out hover:scale-105 hover:shadow-sm group relative overflow-hidden`}
+      } ${config.box}`}
     >
-      <div
-        className={`absolute inset-0 bg-gradient-to-r ${config.gradient} opacity-0
-        group-hover:opacity-5 transition-opacity duration-300`}
-      />
-
       {showIcon && (
-        <div className="relative z-10 flex items-center">
-          <IconComponent className="w-3 h-3" />
-        </div>
+        <span
+          className={`rounded-full ${dots[size] || dots.default} ${config.dot}`}
+          aria-hidden="true"
+        />
       )}
-
-      <span className="relative z-10 font-semibold tracking-wide first-letter:uppercase">
-        {status || "draft"}
-      </span>
-
-      {(s === "unpaid" || s === "overdue") && (
-        <div className="relative z-10">
-          <div className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
-        </div>
-      )}
-    </div>
+      {label}
+    </span>
   );
 };
 
 export function StatusWithCount({ status, count, size = "default" }) {
-  return (
-    <div className="inline-flex items-center gap-2 group">
-      <StatusBadge status={status} size={size} />
+  if (count === undefined) return <StatusBadge status={status} size={size} />;
 
-      {count !== undefined && (
-        <span
-          className="text-xs text-gray-500 font-medium bg-gray-100
-          px-2 py-1 rounded-full group-hover:bg-gray-200 transition-colors duration-200"
-        >
-          {count}
-        </span>
-      )}
-    </div>
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <StatusBadge status={status} size={size} />
+      <span className="font-mono text-[11px] text-muted">{count}</span>
+    </span>
   );
 }
 

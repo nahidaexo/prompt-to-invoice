@@ -24,6 +24,9 @@ const businessProfileSchema = new mongoose.Schema({
 
     defaultTaxPercent: {type: Number , required:false, default: 0}, // US sales tax varies by state
 
+    // Multiple profiles per account (Business / Enterprise). One is the default.
+    isDefault: { type: Boolean, default: false, index: true },
+
 },{
     timestamps:true
 });

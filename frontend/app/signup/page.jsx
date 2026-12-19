@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loginStyles } from "@/assets/dummyStyles";
 import { useAuth } from "@/context/AuthContext";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const Signup = () => {
   const router = useRouter();
@@ -39,6 +40,9 @@ const Signup = () => {
 
   return (
     <div className={loginStyles.root}>
+      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
+        <ThemeToggle />
+      </div>
       <div className={loginStyles.container}>
         <div className={loginStyles.formContainer}>
           <h1 className={loginStyles.title}>Create your account</h1>

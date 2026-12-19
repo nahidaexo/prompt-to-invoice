@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { appShellStyles } from '@/assets/dummyStyles';
 import { useAuth } from '@/context/AuthContext';
+import ThemeToggle from '@/components/ThemeToggle';
 
 const AppShell = ({ children }) => {
   const router = useRouter();
@@ -76,11 +77,6 @@ const AppShell = ({ children }) => {
     return name.trim() || (user.email || "").split?.("@")?.[0] || "User";
   })();
 
-  const firstName = () => {
-    const parts = displayName.split(" ").filter(Boolean);
-    return parts.length ? parts[0] : displayName;
-  };
-
   const initials = () => {
     const parts = displayName.split(" ").filter(Boolean);
     if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
@@ -122,6 +118,29 @@ const AppShell = ({ children }) => {
     </svg>
   );
 
+  const BillingIcon = ({ className = "w-5 h-5" }) => (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <line x1="2" y1="10" x2="22" y2="10" />
+    </svg>
+  );
+
+  const TeamIcon = ({ className = "w-5 h-5" }) => (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+
+  const ReportsIcon = ({ className = "w-5 h-5" }) => (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <line x1="18" y1="20" x2="18" y2="10" />
+      <line x1="12" y1="20" x2="12" y2="4" />
+      <line x1="6" y1="20" x2="6" y2="14" />
+    </svg>
+  );
+
   const LogoutIcon = ({ className = "w-5 h-5" }) => (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -143,6 +162,19 @@ const AppShell = ({ children }) => {
   );
 
   const isLinkActive = (to) => pathname === to || pathname.startsWith(`${to}/`);
+
+  // The shell names the section; each page still owns its own heading.
+  const currentPage = (() => {
+    const p = pathname || "";
+    if (p.startsWith("/app/create-invoice")) return "Create invoice";
+    if (p.startsWith("/app/invoices/new")) return "New invoice";
+    if (p.startsWith("/app/invoices")) return "Invoices";
+    if (p.startsWith("/app/business")) return "Business profile";
+    if (p.startsWith("/app/reports")) return "Reports";
+    if (p.startsWith("/app/team")) return "Team";
+    if (p.startsWith("/app/billing")) return "Billing";
+    return "Overview";
+  })();
 
   const SidebarLink = ({ to, icon, children }) => {
     const isActive = isLinkActive(to);
@@ -221,10 +253,19 @@ const AppShell = ({ children }) => {
                   Invoices
                 </SidebarLink>
                 <SidebarLink to="/app/create-invoice" icon={<CreateIcon />}>
-                  Create Invoice
+                  Create invoice
                 </SidebarLink>
                 <SidebarLink to="/app/business" icon={<ProfileIcon />}>
-                  Business Profile
+                  Business profile
+                </SidebarLink>
+                <SidebarLink to="/app/reports" icon={<ReportsIcon />}>
+                  Reports
+                </SidebarLink>
+                <SidebarLink to="/app/team" icon={<TeamIcon />}>
+                  Team
+                </SidebarLink>
+                <SidebarLink to="/app/billing" icon={<BillingIcon />}>
+                  Billing
                 </SidebarLink>
               </nav>
             </div>
@@ -242,7 +283,7 @@ const AppShell = ({ children }) => {
                   </button>
                 ) : (
                   <button onClick={logout} className='w-full flex items-center justify-center p-3
-                    rounded-xl text-red-600 hover:bg-red-50 hover:shadow-md transition-all
+                    rounded-xl text-rose-600 hover:bg-rose-50 hover:shadow-md transition-all
                      duration-300'
                   >
                     <LogoutIcon className='w-5 h-5 hover:scale-110 transition-transform ' />
@@ -326,7 +367,7 @@ const AppShell = ({ children }) => {
                   }`}
               >
                 {" "}
-                <CreateIcon /> Create Invoice
+                <CreateIcon /> Create invoice
               </Link>
               <Link
                 onClick={() => setMobileOpen(false)}
@@ -337,7 +378,40 @@ const AppShell = ({ children }) => {
                   }`}
               >
                 {" "}
-                <ProfileIcon /> Business Profile
+                <ProfileIcon /> Business profile
+              </Link>
+              <Link
+                onClick={() => setMobileOpen(false)}
+                href="/app/reports"
+                className={`${appShellStyles.mobileNavLink} ${isLinkActive("/app/reports")
+                    ? appShellStyles.mobileNavLinkActive
+                    : appShellStyles.mobileNavLinkInactive
+                  }`}
+              >
+                {" "}
+                <ReportsIcon /> Reports
+              </Link>
+              <Link
+                onClick={() => setMobileOpen(false)}
+                href="/app/team"
+                className={`${appShellStyles.mobileNavLink} ${isLinkActive("/app/team")
+                    ? appShellStyles.mobileNavLinkActive
+                    : appShellStyles.mobileNavLinkInactive
+                  }`}
+              >
+                {" "}
+                <TeamIcon /> Team
+              </Link>
+              <Link
+                onClick={() => setMobileOpen(false)}
+                href="/app/billing"
+                className={`${appShellStyles.mobileNavLink} ${isLinkActive("/app/billing")
+                    ? appShellStyles.mobileNavLinkActive
+                    : appShellStyles.mobileNavLinkInactive
+                  }`}
+              >
+                {" "}
+                <BillingIcon /> Billing
               </Link>
             </nav>
             <div className={appShellStyles.mobileLogoutSection}>
@@ -380,27 +454,29 @@ const AppShell = ({ children }) => {
                     <CollapseIcon collapsed={collapsed} />
                   </button>
                 )}
-                <div className={appShellStyles.welcomeContainer}>
-                  <h2 className={appShellStyles.welcomeTitle}>
-                    Welcome back,{""}
-                    <span className={appShellStyles.welcomeName}>
-                      {firstName()}
-                    </span>
-                  </h2>
-                  <p className={appShellStyles.welcomeSubtitle}>
-                      Ready to create invoice
-                  </p>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-[12px] text-muted">Workspace</span>
+                  <span className="text-[12px] text-line">/</span>
+                  <span className="text-[13px] font-medium text-ink">
+                    {currentPage}
+                  </span>
                 </div>
               </div>
             </div>
 
             <div className={appShellStyles.headerActions}>
-          <button onClick={()=> router.push("/app/create-invoice")}
-            className={appShellStyles.ctaButton}>
-        <CreateIcon className={appShellStyles.ctaIcon}/>
-         <span className='hidden xs:inline'>Create Invoice</span>
-         <span className='xs:hidden'>Create</span>
-          </button>
+          {currentPage !== "Create invoice" && (
+            <button
+              onClick={() => router.push("/app/create-invoice")}
+              className={appShellStyles.ctaButton}
+            >
+              <CreateIcon className={appShellStyles.ctaIcon} />
+              <span className="hidden xs:inline">Create invoice</span>
+              <span className="xs:hidden">Create</span>
+            </button>
+          )}
+
+          <ThemeToggle />
 
           <div className={appShellStyles.userSectionDesktop}>
            <div className={appShellStyles.userInfo}>
@@ -413,7 +489,7 @@ const AppShell = ({ children }) => {
            {initials()}
            <div className={appShellStyles.userAvatarBorder} />
           </div>
-          <div className={appShellStyles.userStatus}></div>
+
           </div>
           </div>
             </div>

@@ -1,8 +1,9 @@
 import mongoose from "mongoose";
 import Invoice from "../models/invoiceModel.js";
+import BusinessProfile from "../models/businessProfileModel.js";
 import path from "path";
-
-const API_BASE = "http://localhost:4000";
+import { assertCanCreateInvoice, PlanError } from "../services/subscriptionService.js";
+import { getUploadUrl } from "../config/publicUrl.js";
 
 function computeTotals(items = [], taxPercent = 0) {
   const safe = Array.isArray(items) ? items.filter(Boolean) : [];
@@ -54,7 +55,7 @@ function uploadedFilesToUrls(req) {
       const filename =
         arr[0].filename || (arr[0].path && path.basename(arr[0].path));
       if (filename) {
-        urls[mapping[field]] = `${API_BASE}/uploads/${filename}`;
+        urls[mapping[field]] = getUploadUrl(req, filename);
       }
     }
   });
@@ -143,6 +144,21 @@ export async function createInvoice(req, res) {
 
     const body = req.body || {};
 
+    // Enforce the monthly invoice limit for the user's plan (e.g. Starter = 5/mo).
+    try {
+      await assertCanCreateInvoice(userId);
+    } catch (planErr) {
+      if (planErr instanceof PlanError) {
+        return res.status(planErr.status).json({
+          success: false,
+          message: planErr.message,
+          upgrade: planErr.upgrade || true,
+          code: "PLAN_LIMIT",
+        });
+      }
+      throw planErr;
+    }
+
     const parsedItems = Array.isArray(body.items)
       ? body.items
       : parseItemField(body.items);
@@ -162,6 +178,15 @@ export async function createInvoice(req, res) {
 
     const totals = computeTotals(items, taxPercent);
     const fileUrls = uploadedFilesToUrls(req);
+
+    // If the invoice has no "from" business info, pre-fill from the account's
+    // default business profile so invoices carry branding/tax details.
+    let defaultProfile = null;
+    if (!body.fromBusinessName) {
+      defaultProfile = await BusinessProfile.findOne({ owner: userId })
+        .sort({ isDefault: -1, createdAt: 1 })
+        .lean();
+    }
 
     const invoiceNumberProvided =
       typeof body.invoiceNumber === "string" && body.invoiceNumber.trim()
@@ -190,11 +215,12 @@ export async function createInvoice(req, res) {
       invoiceNumber,
       issueDate: body.issueDate || new Date().toISOString().slice(0, 10),
       dueDate: body.dueDate || "",
-      fromBusinessName: body.fromBusinessName || "",
-      fromEmail: body.fromEmail || "",
-      fromAddress: body.fromAddress || "",
-      fromPhone: body.fromPhone || "",
-      fromTaxId: body.fromTaxId || body.fromGst || "", // Support legacy GST field
+      fromBusinessName: body.fromBusinessName || defaultProfile?.businessName || "",
+      fromEmail: body.fromEmail || defaultProfile?.email || "",
+      fromAddress: body.fromAddress || defaultProfile?.address || "",
+      fromPhone: body.fromPhone || defaultProfile?.phone || "",
+      fromTaxId:
+        body.fromTaxId || body.fromGst || defaultProfile?.taxId || "", // Support legacy GST field
       client: normalizeClient(body.client),
       items,
       subtotal: totals.subtotal,
@@ -204,16 +230,17 @@ export async function createInvoice(req, res) {
       status: body.status ? String(body.status).toLowerCase() : "draft",
       taxPercent,
       logoDataUrl:
-        fileUrls.logoDataUrl || body.logoDataUrl || body.logo || null,
+        fileUrls.logoDataUrl || body.logoDataUrl || body.logo || defaultProfile?.logoUrl || null,
       stampDataUrl:
-        fileUrls.stampDataUrl || body.stampDataUrl || body.stamp || null,
+        fileUrls.stampDataUrl || body.stampDataUrl || body.stamp || defaultProfile?.stampUrl || null,
       signatureDataUrl:
         fileUrls.signatureDataUrl ||
         body.signatureDataUrl ||
         body.signature ||
+        defaultProfile?.signatureUrl ||
         null,
-      signatureName: body.signatureName || "",
-      signatureTitle: body.signatureTitle || "",
+      signatureName: body.signatureName || defaultProfile?.signatureOwnerName || "",
+      signatureTitle: body.signatureTitle || defaultProfile?.signatureOwnerTitle || "",
       notes: body.notes || body.aiSource || "",
     });
 

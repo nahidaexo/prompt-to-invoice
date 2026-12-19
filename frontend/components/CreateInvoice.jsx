@@ -10,9 +10,7 @@ import {
   createInvoiceIconColors,
   createInvoiceCustomStyles,
 } from "@/assets/dummyStyles";
-
-/* ---------- API BASE ---------- */
-const API_BASE = "http://localhost:4000";
+import API_BASE from "@/lib/apiBase";
 
 /* ---------- storage helpers (unchanged) ---------- */
 /* ----------------- frontend-only: normalize image URLs ----------------- */
@@ -715,7 +713,11 @@ export default function CreateInvoice() {
       const json = await res.json().catch(() => null);
       if (!res.ok) {
         const msg = json?.message || `Save failed (${res.status})`;
-        throw new Error(msg);
+        const err = new Error(msg);
+        if (res.status === 402 || json?.code === "PLAN_LIMIT") {
+          err.code = "PLAN_LIMIT";
+        }
+        throw err;
       }
 
       const saved = json?.data || json || null;
@@ -768,6 +770,14 @@ export default function CreateInvoice() {
       ) {
         alert(err.message || "Invoice number already exists. Choose another.");
         setLoading(false);
+        return;
+      }
+
+      // Plan limit (402): do not silently save locally — prompt to upgrade.
+      if (err?.code === "PLAN_LIMIT") {
+        alert(err.message || "You have reached your plan's invoice limit. Upgrade to continue.");
+        setLoading(false);
+        router.push("/app/billing");
         return;
       }
 
@@ -827,12 +837,12 @@ export default function CreateInvoice() {
       <div className={createInvoiceStyles.headerContainer}>
         <div>
           <h1 className={createInvoiceStyles.headerTitle}>
-            {isEditing ? "Edit Invoice" : "Create New Invoice"}
+            {isEditing ? "Edit invoice" : "New invoice"}
           </h1>
           <p className={createInvoiceStyles.headerSubtitle}>
             {isEditing
-              ? "Update invoice details and items below"
-              : "Fill in invoice details, add line items, and configure branding"}
+              ? "Change the details, line items or branding, then update the invoice."
+              : "Start from the details below. Nothing is sent until you create it."}
           </p>
         </div>
 
@@ -853,8 +863,8 @@ export default function CreateInvoice() {
             {loading
               ? "Saving..."
               : isEditing
-                ? "Update Invoice"
-                : "Create Invoice"}
+                ? "Update invoice"
+                : "Create invoice"}
           </button>
         </div>
       </div>
@@ -1298,7 +1308,7 @@ export default function CreateInvoice() {
                 <AddIcon
                   className={`w-4 h-4 ${createInvoiceStyles.iconHover}`}
                 />{" "}
-                Add Item
+                Add item
               </button>
             </div>
           </div>

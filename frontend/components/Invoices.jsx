@@ -8,8 +8,7 @@ import GeminiIcon from "@/components/GeminiIcon";
 import { invoicesStyles } from "@/assets/dummyStyles";
 import { useAuth } from "@/context/AuthContext";
 import { setNavState } from "@/lib/navState";
-
-const API_BASE = "http://localhost:4000";
+import API_BASE from "@/lib/apiBase";
 
 /* ---------- helpers ---------- */
 /* ----------------- frontend-only: normalize image URLs ----------------- */
@@ -597,9 +596,9 @@ export default function InvoicesPage() {
             {/* Header */}
             <div className={invoicesStyles.headerContainer}>
                 <div>
-                    <h1 className={invoicesStyles.headerTitle}>Invoice Management</h1>
+                    <h1 className={invoicesStyles.headerTitle}>Invoices</h1>
                     <p className={invoicesStyles.headerSubtitle}>
-                        Search, filter, and manage your invoices with powerful AI tools
+                        Every invoice you have issued, with its status and amount due.
                     </p>
                 </div>
 
@@ -619,39 +618,21 @@ export default function InvoicesPage() {
                         className={invoicesStyles.createButton}
                     >
                         <PlusIcon className="w-4 h-4" />
-                        Create Invoice
+                        Create invoice
                     </button>
                 </div>
             </div>
 
             {/* Error banner */}
             {error && (
-                <div
-                    style={{
-                        padding: 12,
-                        background: "#fff4f4",
-                        color: "#7f1d1d",
-                        borderRadius: 6,
-                        marginBottom: 12,
-                    }}
-                >
-                    <div
-                        style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                        }}
-                    >
+                <div className="mb-3 rounded-md border border-rose-200 bg-rose-50 p-3 text-[13px] text-rose-800">
+                    <div className="flex items-center justify-between gap-3">
                         <div>{error}</div>
-                        <div style={{ display: "flex", gap: 8 }}>
+                        <div className="flex gap-2">
                             <button
                                 type="button"
                                 onClick={() => fetchInvoices()}
-                                style={{
-                                    padding: "6px 10px",
-                                    background: "#efefef",
-                                    borderRadius: 4,
-                                }}
+                                className="rounded-[4px] bg-canvas px-2.5 py-1.5 text-ink transition hover:border-rose-300"
                             >
                                 Retry
                             </button>
@@ -659,12 +640,7 @@ export default function InvoicesPage() {
                                 <button
                                     type="button"
                                     onClick={() => router.push("/login")}
-                                    style={{
-                                        padding: "6px 10px",
-                                        background: "#111827",
-                                        color: "white",
-                                        borderRadius: 4,
-                                    }}
+                                    className="rounded-[4px] bg-solid px-2.5 py-1.5 text-white transition hover:bg-brand hover:text-onbrand"
                                 >
                                     Sign in
                                 </button>
@@ -721,7 +697,7 @@ export default function InvoicesPage() {
                         <div className={invoicesStyles.filtersIconContainer}>
                             <FilterIcon className="w-5 h-5" />
                         </div>
-                        <h2 className={invoicesStyles.filtersTitle}>Filters & Search</h2>
+                                                    <h2 className={invoicesStyles.filtersTitle}>Filter</h2>
                     </div>
                     <div className={invoicesStyles.filtersCount}>
                         Showing{" "}
@@ -985,11 +961,6 @@ export default function InvoicesPage() {
                                                     onClick={() => handleDeleteInvoice(inv)}
                                                     className={invoicesStyles.sendButton}
                                                     title="Delete invoice"
-                                                    style={{
-                                                        background: "#ffefef",
-                                                        color: "#b91c1c",
-                                                        borderColor: "#fca5a5",
-                                                    }}
                                                 >
                                                     Delete
                                                 </button>

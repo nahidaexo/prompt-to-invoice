@@ -60,7 +60,7 @@ const AiInvoiceModal = ({ open, onClose, onGenerate, initialText = "" }) => {
           <div>
             <h3 className={aiInvoiceModalStyles.title}>
               <GeminiIcon className="w-6 h-6 group-hover:scale-110 transition-transform flex-none" />
-              Create Invoice with AI
+              Create an invoice with AI
             </h3>
             <p className={aiInvoiceModalStyles.description}>
               Paste any text that contains invoice details (client, items, qty,
@@ -98,7 +98,7 @@ Quoted for $120 for 2 logo options and final delivery in PNG and vector format`}
                 <div key={i}>{line}</div>
               ))}
             {(/quota|exhausted|resource_exhausted/i.test(String(error)) && (
-              <div style={{ marginTop: 8, fontSize: 13, color: "#374151" }}>
+              <div className="mt-2 text-[13px] text-muted">
                 Tip: AI is temporarily unavailable (quota). Try again in a few
                 minutes, or create the invoice manually.
               </div>
