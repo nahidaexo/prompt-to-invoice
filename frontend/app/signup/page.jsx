@@ -14,6 +14,7 @@ const Signup = () => {
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [rateLimited, setRateLimited] = useState(false);
   const [confirmationEmail, setConfirmationEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
@@ -33,6 +34,7 @@ const Signup = () => {
   const onSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    if (rateLimited) return;
 
     if (form.password.length < 8) {
       setError("Password must be at least 8 characters");
@@ -49,6 +51,7 @@ const Signup = () => {
       router.replace("/app/dashboard");
     } else {
       setError(result.error || "Registration failed");
+      if(result.rateLimited) setRateLimited(true);
     }
   };
 
@@ -62,7 +65,7 @@ const Signup = () => {
           <h1 className={loginStyles.title}>Create your account</h1>
           <p className={loginStyles.subtitle}>Start generating invoices in seconds</p>
 
-          {error && <div role="alert" className={loginStyles.error}>{error}</div>}
+          {error && <div role="alert" className={loginStyles.error}>{error}{rateLimited && <p className="mt-2 text-sm">If your account is already confirmed, use <Link href="/login" className="font-semibold underline underline-offset-4">Sign in</Link>. New confirmation emails will become available once the server-side limit resets.</p>}</div>}
           {confirmationEmail && (
             <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-sm leading-relaxed">
               <p className="font-semibold text-emerald-500">Check your email to finish signing up</p>
@@ -136,9 +139,9 @@ const Signup = () => {
             <button
               type="submit"
               className={loginStyles.submitButton}
-              disabled={submitting}
+              disabled={submitting || rateLimited}
             >
-              {submitting ? "Creating account..." : "Sign up"}
+              {submitting ? "Creating account..." : rateLimited ? "Email sending temporarily limited" : "Sign up"}
             </button>
           </form>}
 
