@@ -64,7 +64,7 @@ const Navbar = () => {
                 <nav className={navbarStyles.nav}>
                     <div className={navbarStyles.logoSection}>
                         <Link href='/' className={navbarStyles.logoLink}>
-                            <img src="/logo.png" alt="logo" className={navbarStyles.logoImage} />
+                            <img src="/logo-icon.svg" alt="logo" className={navbarStyles.logoImage} />
                             <span className={navbarStyles.logoText}>
                                 PromptToInvoice
                             </span>

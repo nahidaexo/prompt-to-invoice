@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-labelledby="title">
+<title id="title">PromptToInvoice icon</title>
+<defs>
+  <linearGradient id="paper" x1="28" y1="18" x2="105" y2="109" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#E19BFF"/><stop offset=".33" stop-color="#9D56F5"/><stop offset=".67" stop-color="#32C5FF"/><stop offset="1" stop-color="#8942F5"/>
+  </linearGradient>
+  <linearGradient id="text" x1="42" y1="51" x2="85" y2="87" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#D998FF"/><stop offset=".5" stop-color="#38CCFF"/><stop offset="1" stop-color="#6C65FF"/>
+  </linearGradient>
+  <linearGradient id="orbit" x1="5" y1="81" x2="111" y2="109" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#16D9FA"/><stop offset=".4" stop-color="#268EFF"/><stop offset=".78" stop-color="#8951FE"/><stop offset="1" stop-color="#BD53F5"/>
+  </linearGradient>
+  <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+    <feGaussianBlur stdDeviation="2.1" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs>
+<!-- Invoice with folded top-right corner -->
+<path d="M39 25.5Q43 20 52 20H84L105 42L98 101Q96.7 110 88 110H36Q29 110 31 101L34 37Q34.6 29 39 25.5Z" stroke="url(#paper)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M83.5 20.5L82.5 37Q82 43 89 43H104" fill="url(#paper)" stroke="url(#paper)" stroke-width="2" stroke-linejoin="round"/>
+<!-- Invoice rows -->
+<path d="M51 52H77M48 65H82M46 79H78M45 92H68" stroke="url(#text)" stroke-width="6.4" stroke-linecap="round"/>
+<!-- Motion orbital, placed over base -->
+<path d="M28 68C13 75 8 83 14 91C23 105 64 117 102 111" stroke="url(#orbit)" stroke-width="7.3" stroke-linecap="round" filter="url(#glow)"/>
+<path d="M102 111C107 110.5 113 108.5 119 105" stroke="url(#orbit)" stroke-width="3" stroke-linecap="round"/>
+<!-- AI sparks -->
+<path d="M107 5L111 17L123 21L111 25L107 37L103 25L91 21L103 17Z" fill="#DCA2FF"/>
+<path d="M89 4L91.2 10.8L98 13L91.2 15.2L89 22L86.8 15.2L80 13L86.8 10.8Z" fill="#EFCAFF"/>
+</svg>

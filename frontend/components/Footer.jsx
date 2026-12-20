@@ -38,7 +38,7 @@ const Footer = () => {
         <div className={s.top}>
           <div className={s.brandColumn}>
             <Link href="/" className={s.brandLink}>
-              <img src="/logo.png" alt="" className={s.brandImage} />
+              <img src="/logo-icon.svg" alt="" className={s.brandImage} />
               <span className={s.brandName}>PromptToInvoice</span>
             </Link>
             <p className={s.brandCopy}>
