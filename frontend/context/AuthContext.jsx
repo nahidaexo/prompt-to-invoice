@@ -90,7 +90,7 @@ export function AuthProvider({children}){
  const register=useCallback(async({name,email,password})=>{
   try{
    const redirectTo=typeof window!=="undefined"?window.location.origin+"/login":undefined;
-   const data=await authRequest("signup",{email:email.trim().toLowerCase(),password,data:{full_name:name.trim(),name:name.trim()},redirect_to:redirectTo});
+   const data=await authRequest("signup?redirect_to="+encodeURIComponent(redirectTo),{email:email.trim().toLowerCase(),password,data:{full_name:name.trim(),name:name.trim()}});
    if(data.access_token){applySession({...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in||3600)});return{ok:true};}
    return{ok:true,needsEmailConfirmation:true};
   }catch(e){return{ok:false,error:e.message||"Registration failed"};}
