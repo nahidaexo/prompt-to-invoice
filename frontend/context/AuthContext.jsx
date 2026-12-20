@@ -49,10 +49,9 @@ export function AuthProvider({children}){
     let current=stored;
     if(current.expires_at&&current.expires_at<Date.now()/1000+60)current=await refreshSession(current);
     if(!current?.access_token)throw new Error("Session expired");
-    const data=await authRequest("user",{},current.access_token).catch(async()=>{
-      const response=await fetch(`${SUPABASE_URL}/auth/v1/user`,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${current.access_token}`}});
-      const userData=await response.json();if(!response.ok)throw new Error("Session expired");return userData;
-    });
+    const response=await fetch(`${SUPABASE_URL.replace(/\\/$/,"")}/auth/v1/user`,{headers:{apikey:SUPABASE_KEY,Authorization:`Bearer ${current.access_token}`}});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error("Session expired");
     if(active){const valid={...current,user:data,expires_at:current.expires_at||Math.floor(Date.now()/1000)+3600};applySession(valid);}
    }catch{if(active)applySession(null);}
    finally{if(active)setIsLoaded(true);}
