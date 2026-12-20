@@ -29,7 +29,7 @@ export const metadata = {
   description:
     "Turn plain language into polished, ready-to-send invoices in seconds. AI-powered invoicing for freelancers and small businesses in the US and Europe.",
   icons: {
-    icon: "/favicon.svg",
+    icon: "/logo-icon.svg",
   },
 };
 
