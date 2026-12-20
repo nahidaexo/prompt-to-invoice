@@ -9,13 +9,23 @@ import ThemeToggle from "@/components/ThemeToggle";
 
 const Signup = () => {
   const router = useRouter();
-  const { register } = useAuth();
+  const { register, resendConfirmation } = useAuth();
 
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [confirmationEmail, setConfirmationEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState("");
+
+  const onResend = async () => {
+    setResending(true);
+    setResendMessage("");
+    const result = await resendConfirmation(confirmationEmail);
+    setResending(false);
+    setResendMessage(result.ok ? "Confirmation email requested. Check your inbox and spam folder." : result.error);
+  };
 
   const onChange = (e) =>
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -55,10 +65,12 @@ const Signup = () => {
           {error && <div role="alert" className={loginStyles.error}>{error}</div>}
           {confirmationEmail && (
             <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-sm leading-relaxed">
-              <p className="font-semibold text-emerald-500">Account created — check your email</p>
-              <p className="mt-2">We sent a confirmation link to <strong>{confirmationEmail}</strong>. Open that link, then sign in to your account. Check spam if it is missing.</p>
+              <p className="font-semibold text-emerald-500">Check your email to finish signing up</p>
+              <p className="mt-2">If this email is eligible for signup, a confirmation link was sent to <strong>{confirmationEmail}</strong>. Open that link, then sign in to your account. Check spam if it is missing.</p>
               <p className="mt-2 text-xs opacity-75">If you already opened a link and it expired, request a fresh confirmation email instead of repeatedly signing up.</p>
-              <Link href="/login" className="mt-4 inline-block font-semibold underline underline-offset-4">Go to sign in</Link>
+              <button type="button" onClick={onResend} disabled={resending} className="mt-4 rounded-lg border border-current/30 px-3 py-2 font-semibold disabled:opacity-50">{resending ? "Sending..." : "Resend confirmation email"}</button>
+              {resendMessage && <p role="status" className="mt-2 text-xs">{resendMessage}</p>}
+              <Link href="/login" className="mt-4 ml-3 inline-block font-semibold underline underline-offset-4">Go to sign in</Link>
             </div>
           )}
 
