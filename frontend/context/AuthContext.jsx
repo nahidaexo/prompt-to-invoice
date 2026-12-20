@@ -15,7 +15,15 @@ async function authRequest(path,body){
  if(!BASE_URL||!SUPABASE_KEY)throw new Error("Supabase public environment variables are missing.");
  const response=await fetch(BASE_URL+"/auth/v1/"+path,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY},body:JSON.stringify(body)});
  const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(data.msg||data.message||data.error_description||data.error||"Authentication failed.");
+ if(!response.ok){
+  const message=data.msg||data.message||data.error_description||data.error||"Authentication failed.";
+  if(response.status===429){
+   const error=new Error(/email rate limit|over_email_send_rate_limit/i.test(String(message)+" "+(data.error_code||""))?"Confirmation emails are temporarily unavailable because the sending limit has been reached. If you already received an email, use that link. Otherwise try later, and avoid repeated signup requests.":"Too many authentication attempts. Please try again later.");
+   error.rateLimited=true;
+   throw error;
+  }
+  throw new Error(message);
+ }
  return data;
 }
 
@@ -93,7 +101,7 @@ export function AuthProvider({children}){
    const data=await authRequest("signup?redirect_to="+encodeURIComponent(redirectTo),{email:email.trim().toLowerCase(),password,data:{full_name:name.trim(),name:name.trim()}});
    if(data.access_token){applySession({...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in||3600)});return{ok:true};}
    return{ok:true,needsEmailConfirmation:true};
-  }catch(e){return{ok:false,error:e.message||"Registration failed"};}
+  }catch(e){return{ok:false,error:e.message||"Registration failed",rateLimited:Boolean(e.rateLimited)};}
  },[applySession]);
  const resendConfirmation=useCallback(async(email)=>{
   try{
