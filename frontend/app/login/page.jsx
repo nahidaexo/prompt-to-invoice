@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { loginStyles } from "@/assets/dummyStyles";
@@ -10,13 +10,18 @@ import ThemeToggle from "@/components/ThemeToggle";
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login } = useAuth();
+  const { login, isSignedIn, isLoaded } = useAuth();
+
+  useEffect(() => {
+    if (isLoaded && isSignedIn) router.replace("/app/dashboard");
+  }, [isLoaded, isSignedIn, router]);
 
   const redirectTo = searchParams.get("from") || "/app/dashboard";
 
   const [form, setForm] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const confirmationError = searchParams.get("auth_error");
   const [submitting, setSubmitting] = useState(false);
 
   const onChange = (e) =>
@@ -45,7 +50,7 @@ function LoginForm() {
           <h1 className={loginStyles.title}>Welcome back</h1>
           <p className={loginStyles.subtitle}>Sign in to your account</p>
 
-          {error && <div className={loginStyles.error}>{error}</div>}
+          {(error || confirmationError) && <div role="alert" className={loginStyles.error}>{error || confirmationError}</div>}
 
           <form className={loginStyles.form} onSubmit={onSubmit}>
             <div className={loginStyles.formGroup}>
