@@ -95,6 +95,13 @@ export function AuthProvider({children}){
    return{ok:true,needsEmailConfirmation:true};
   }catch(e){return{ok:false,error:e.message||"Registration failed"};}
  },[applySession]);
+ const resendConfirmation=useCallback(async(email)=>{
+  try{
+   const redirectTo=window.location.origin+"/login";
+   await authRequest("resend?redirect_to="+encodeURIComponent(redirectTo),{type:"signup",email:email.trim().toLowerCase()});
+   return{ok:true};
+  }catch(e){return{ok:false,error:e.message||"Unable to resend confirmation email"};}
+ },[]);
  const login=useCallback(async({email,password})=>{
   try{const data=await authRequest("token?grant_type=password",{email:email.trim().toLowerCase(),password});applySession({...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in||3600)});return{ok:true};}
   catch(e){return{ok:false,error:e.message||"Login failed"};}
@@ -104,7 +111,7 @@ export function AuthProvider({children}){
   try{if(current?.access_token)await fetch(BASE_URL+"/auth/v1/logout",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+current.access_token}});}catch{}
   applySession(null);
  },[session,applySession]);
- const value=useMemo(()=>({user,token:session?.access_token||null,isLoaded,isSignedIn:Boolean(session?.access_token&&user),getToken,login,register,logout,signOut:logout}),[user,session,isLoaded,getToken,login,register,logout]);
+ const value=useMemo(()=>({user,token:session?.access_token||null,isLoaded,isSignedIn:Boolean(session?.access_token&&user),getToken,login,register,resendConfirmation,logout,signOut:logout}),[user,session,isLoaded,getToken,login,register,resendConfirmation,logout]);
  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 export function useAuth(){const ctx=useContext(AuthContext);if(!ctx)throw new Error("useAuth must be used within an <AuthProvider>");return ctx;}
