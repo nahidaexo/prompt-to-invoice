@@ -225,7 +225,7 @@ const AppShell = ({ children }) => {
               >
                 <Link href="/" className={appShellStyles.logoLink}>
                   <div className="relative">
-                    <img src="/logo.png" alt="logo" className={appShellStyles.logoImage} />
+                    <img src="/logo-icon.svg" alt="logo" className={appShellStyles.logoImage} />
                     <div className="absolute inset-0 rounded-lg blur-sm group-hover:blur-md transition-all duration-300" />
                   </div>
 
@@ -315,7 +315,7 @@ const AppShell = ({ children }) => {
             <div className={appShellStyles.mobileHeader}>
               <Link href='/' className={appShellStyles.mobileLogoLink}
                 onClick={() => setMobileOpen(false)}>
-                <img src="/logo.png" alt='logo' className={appShellStyles.mobileLogoImage} />
+                <img src="/logo-icon.svg" alt='logo' className={appShellStyles.mobileLogoImage} />
                 <span className={appShellStyles.mobileLogoText}>
                   PromptToInvoice
                 </span>
