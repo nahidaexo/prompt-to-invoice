@@ -42,6 +42,35 @@ export function AuthProvider({children}){
  useEffect(()=>{
   let active=true;
   (async()=>{
+   // Supabase email verification uses the implicit flow and sends the
+   // authenticated session in the redirect URL fragment.
+   const fragment=new URLSearchParams(window.location.hash.slice(1));
+   const callbackError=fragment.get("error_description");
+   const callbackAccessToken=fragment.get("access_token");
+   const callbackRefreshToken=fragment.get("refresh_token");
+   if(callbackError||callbackAccessToken){
+    window.history.replaceState(null,"",window.location.pathname+window.location.search);
+   }
+   if(callbackError){
+    if(active){setIsLoaded(true);setSession(null);setUser(null);}
+    // The login page can display a friendly, retryable confirmation error.
+    if(window.location.pathname==="/login"){
+      const url=new URL(window.location.href);
+      url.searchParams.set("auth_error",callbackError);
+      window.history.replaceState(null,"",url.pathname+url.search);
+    }
+    return;
+   }
+   if(callbackAccessToken&&callbackRefreshToken){
+    try{
+     const res=await fetch(BASE_URL+"/auth/v1/user",{headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+callbackAccessToken}});
+     if(!res.ok)throw new Error("Invalid confirmation session");
+     const verifiedUser=await res.json();
+     const expiresIn=Number(fragment.get("expires_in"))||3600;
+     if(active)applySession({access_token:callbackAccessToken,refresh_token:callbackRefreshToken,token_type:"bearer",expires_in:expiresIn,expires_at:Math.floor(Date.now()/1000)+expiresIn,user:verifiedUser});
+     return;
+    }catch{if(active)applySession(null);return;}
+   }
    const stored=readSession();
    if(!stored){if(active){setIsLoaded(true);setSession(null);setUser(null);}return;}
    try{
@@ -60,9 +89,10 @@ export function AuthProvider({children}){
 
  const register=useCallback(async({name,email,password})=>{
   try{
-   const data=await authRequest("signup",{email:email.trim().toLowerCase(),password,data:{full_name:name.trim(),name:name.trim()}});
+   const redirectTo=typeof window!=="undefined"?window.location.origin+"/login":undefined;
+   const data=await authRequest("signup",{email:email.trim().toLowerCase(),password,data:{full_name:name.trim(),name:name.trim()},redirect_to:redirectTo});
    if(data.access_token){applySession({...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in||3600)});return{ok:true};}
-   return{ok:false,needsEmailConfirmation:true,error:"Check your email to confirm your account, then sign in."};
+   return{ok:true,needsEmailConfirmation:true};
   }catch(e){return{ok:false,error:e.message||"Registration failed"};}
  },[applySession]);
  const login=useCallback(async({email,password})=>{
